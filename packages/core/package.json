@@ -1,0 +1,14 @@
+{
+  "name": "@rumo/core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Rumo's shared logic: the data model, dates, lists and Firestore access, for the Mac and iPhone apps",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "peerDependencies": {
+    "firebase": "*",
+    "react": "*"
+  }
+}

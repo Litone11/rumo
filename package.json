@@ -1,0 +1,26 @@
+{
+  "name": "rumo",
+  "private": true,
+  "description": "Rumo: a Things-style to-do app with a calendar, for Mac and iPhone",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @rumo/desktop",
+    "build": "npm run build -w @rumo/desktop",
+    "package": "npm run package -w @rumo/desktop",
+    "mobile": "npm run start -w @rumo/mobile --",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-rumo",
+    "deploy:rules": "firebase deploy --only firestore:rules"
+  },
+  "devDependencies": {
+    "firebase-tools": "^15.34.1"
+  },
+  "dependencies": {
+    "react-native-svg": "15.16.0"
+  },
+  "overrides": {
+    "react-native-gesture-handler": "3.3.0"
+  }
+}

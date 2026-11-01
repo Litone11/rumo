@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Rumo's iPhone icon: the Mac icon's drawing, centred and full bleed (iOS applies its own rounded mask) -->
+  <defs>
+  <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#2c313d"/>
+    <stop offset="1" stop-color="#15181e"/>
+  </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#ground)"/>
+  <g transform="translate(512 512) scale(1.14) translate(-536 -508)">
+  <defs>
+    <linearGradient id="tick" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#3d8bfd"/>
+      <stop offset="1" stop-color="#6aa8ff"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="white"/>
+      <path d="M352.0 548.0 L458.0 654.0 L778.0 286.0" fill="none" stroke="black" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M668.1 307.4 L778.0 286.0 L772.1 397.8" fill="none" stroke="black" stroke-width="128" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <rect x="262" y="330" width="432" height="432" rx="98" fill="none" stroke="#c6ccd5" stroke-width="40" mask="url(#cut)"/>
+  <g opacity="0.45" filter="url(#glow)"><path d="M352.0 548.0 L458.0 654.0 L778.0 286.0" fill="none" stroke="#3d8bfd" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <path d="M352.0 548.0 L458.0 654.0 L778.0 286.0" fill="none" stroke="url(#tick)" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M668.1 307.4 L778.0 286.0 L772.1 397.8" fill="none" stroke="url(#tick)" stroke-width="66" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-electron
+.env.local
+*.log
+.firebase
+firebase-debug.log
+firestore-debug.log
+
+# packaged desktop builds (electron-builder)
+release
