@@ -15,8 +15,6 @@ const BUILT_IN_GROUPS: { view: BuiltIn; label: string }[][] = [
     { view: 'today', label: 'Today' },
     { view: 'upcoming', label: 'Upcoming' },
     { view: 'calendar', label: 'Calendar' },
-    { view: 'anytime', label: 'Anytime' },
-    { view: 'someday', label: 'Someday' },
   ],
   [
     { view: 'logbook', label: 'Logbook' },
