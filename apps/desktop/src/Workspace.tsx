@@ -13,7 +13,7 @@ import { Sidebar } from './components/Sidebar'
 import { NEW_HEADING, TaskListView, type DropTarget, type TaskSection } from './components/TaskListView'
 import { TaskEditor, type TaskDefaults } from './components/TaskEditor'
 import { notchStyle, Toolbar, type ToolbarAction } from './components/Toolbar'
-import { windowNotchStyle } from './components/WindowControls'
+import { leftNotchStyle } from './components/WindowControls'
 import { ListsContext } from '@rumo/core/ListsContext'
 import { useLibrary } from '@rumo/core/useLibrary'
 import { useToday } from '@rumo/core/useToday'
@@ -643,8 +643,8 @@ export default function Workspace({ user }: { user: User }) {
   return (
     <ListsContext.Provider value={library}>
       <div
-        className={`app-shell${sidebarOpen ? '' : ' is-sidebar-collapsed'}${window.electronAPI?.platform === 'darwin' ? ' is-mac' : ''}`}
-        style={{ ...notchStyle(toolbarActions.length), ...windowNotchStyle() }}
+        className={`app-shell${sidebarOpen ? '' : ' is-sidebar-collapsed'}`}
+        style={{ ...notchStyle(toolbarActions.length), ...leftNotchStyle(!sidebarOpen) }}
       >
         <Sidebar
           account={user.email ?? undefined}

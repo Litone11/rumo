@@ -153,25 +153,26 @@ textarea::placeholder {
   margin: var(--frame);
   overflow: hidden;
   background: var(--hero);
-  /* no rounding bottom-right: that corner is cut away by the notch (and on
-     Windows top-right too, by the window buttons' notch) */
-  border-radius: 14px var(--hero-radius-top-right, 14px) 0 14px;
+  /* no rounding bottom-right: that corner is cut away by the notch (and
+     top-left too while the sidebar is hidden, by the traffic lights' notch) */
+  border-radius: var(--hero-radius-top-left, 14px) 14px 0 14px;
   box-shadow:
     inset 0 0 0 1px rgba(var(--ink), 0.05),
     inset 0 1px 14px rgba(0, 0, 0, 0.22);
   /* the bottom-right corner is cut away with a soft S-curve, so the frame
      flows into it and holds the toolbar; notchStyle() in Toolbar.tsx sizes
-     the cut-out to the page's buttons. On Windows the same curve, mirrored,
-     cuts the top-right corner for the window buttons (windowNotchStyle()) */
+     the cut-out to the page's buttons. With the sidebar hidden, the same
+     curve, mirrored, cuts the top-left corner for the traffic lights
+     (leftNotchStyle() in WindowControls.tsx) */
   -webkit-mask:
     linear-gradient(#000 0 0),
     var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat,
-    var(--window-notch, none) right top / var(--window-notch-width, 0px) var(--window-notch-height, 0px) no-repeat;
+    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat;
   -webkit-mask-composite: xor;
   mask:
     linear-gradient(#000 0 0),
     var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat,
-    var(--window-notch, none) right top / var(--window-notch-width, 0px) var(--window-notch-height, 0px) no-repeat;
+    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat;
   mask-composite: exclude;
 }
 
@@ -308,56 +309,71 @@ textarea,
   flex: 0 0 auto;
 }
 
+/* with the sidebar hidden, beside the traffic lights in the notch cut for them */
 .sidebar-toggle.is-floating {
   position: fixed;
   z-index: 50;
-  top: 14px;
-  left: 20px;
+  top: 8px;
+  left: 80px;
 }
 
-/* on the Mac, beside the traffic lights */
-.is-mac > .sidebar-toggle.is-floating {
-  left: 86px;
-}
-
-/* the calendar's month title, in that corner, moves clear of it */
+/* the calendar's month title, in that corner, moves clear of the notch */
 .is-sidebar-collapsed .calendar-overlay {
-  padding-left: 64px;
+  padding-left: 180px;
 }
 
-.is-sidebar-collapsed.is-mac .calendar-overlay {
-  padding-left: 130px;
-}
-
-/* Windows has no traffic lights: the window buttons (WindowControls.tsx) sit
-   in a notch cut into the hero's top-right corner, like the toolbar's below */
-.window-controls {
+/* Windows has no native window buttons: traffic lights like the Mac's, in the
+   same place (macOS draws its own at x 18, y 18; electron/main.ts) */
+.traffic-lights {
   position: fixed;
   z-index: 100;
-  top: 6px;
-  right: calc(var(--frame) + 4px);
+  top: 18px;
+  left: 18px;
   display: flex;
-  gap: 2px;
+  gap: 8px;
 }
 
-.window-controls button {
+.traffic-lights button {
   display: grid;
-  width: 36px;
-  height: 28px;
-  color: var(--muted);
-  border-radius: 8px;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.25);
   place-items: center;
-  transition: color 120ms, background 120ms;
 }
 
-.window-controls button:hover {
-  color: var(--text-strong);
-  background: var(--hover);
+.traffic-lights .is-close {
+  background: #ff5f57;
 }
 
-.window-controls .is-close:hover {
-  color: #fff;
-  background: #c42b1c;
+.traffic-lights .is-minimize {
+  background: #febc2e;
+}
+
+.traffic-lights .is-maximize {
+  background: #28c840;
+}
+
+/* the symbols show on all three while the pointer is over any, as on the Mac */
+.traffic-lights svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.traffic-lights .is-maximize path {
+  fill: rgba(0, 0, 0, 0.55);
+  stroke: none;
+}
+
+.traffic-lights:hover svg {
+  opacity: 1;
 }
 
 .sidebar-scroll {
@@ -956,8 +972,6 @@ textarea,
   backdrop-filter: blur(22px) saturate(160%);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   pointer-events: auto;
-  /* on Windows, clears the window buttons' notch in the corner */
-  margin-right: max(0px, calc(var(--window-notch-width, 0px) - 18px));
 }
 
 .calendar-modes {
@@ -1896,8 +1910,8 @@ button.day-event:hover {
 
 /* ─── Notes beside (or below) a list's tasks ─────────────── */
 
-/* the hero and the notes panel share the space the hero had alone; the window
-   buttons' and the toolbar's notches move to whichever reaches their corner */
+/* the hero and the notes panel share the space the hero had alone; the
+   toolbar's notch moves to whichever reaches its corner */
 .notes-split {
   display: grid;
   min-width: 0;
@@ -1917,21 +1931,28 @@ button.day-event:hover {
   margin: 0;
 }
 
+/* beside the notes, the hero keeps only the Mac's traffic-light notch (when there is one) */
 .notes-split.is-wide > .content {
-  border-radius: 14px;
-  -webkit-mask: none;
-  mask: none;
-}
-
-.notes-split.is-narrow > .content {
-  border-radius: 14px var(--hero-radius-top-right, 14px) 14px 14px;
+  border-radius: var(--hero-radius-top-left, 14px) 14px 14px 14px;
   -webkit-mask:
     linear-gradient(#000 0 0),
-    var(--window-notch, none) right top / var(--window-notch-width, 0px) var(--window-notch-height, 0px) no-repeat;
+    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat;
   -webkit-mask-composite: xor;
   mask:
     linear-gradient(#000 0 0),
-    var(--window-notch, none) right top / var(--window-notch-width, 0px) var(--window-notch-height, 0px) no-repeat;
+    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat;
+  mask-composite: exclude;
+}
+
+.notes-split.is-narrow > .content {
+  border-radius: var(--hero-radius-top-left, 14px) 14px 14px 14px;
+  -webkit-mask:
+    linear-gradient(#000 0 0),
+    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat;
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0),
+    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat;
   mask-composite: exclude;
 }
 
@@ -1987,22 +2008,6 @@ button.day-event:hover {
   mask-composite: exclude;
 }
 
-/* beside the tasks, the panel reaches the top corner too and holds the window buttons */
-.is-wide > .notes-panel {
-  border-radius: 14px var(--hero-radius-top-right, 14px) 0 14px;
-  -webkit-mask:
-    linear-gradient(#000 0 0),
-    var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat,
-    var(--window-notch, none) right top / var(--window-notch-width, 0px) var(--window-notch-height, 0px) no-repeat;
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0),
-    var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat,
-    var(--window-notch, none) right top / var(--window-notch-width, 0px) var(--window-notch-height, 0px) no-repeat;
-  /* after the shorthand, which resets it */
-  mask-composite: exclude;
-}
-
 .is-narrow > .notes-panel {
   padding: 18px 28px calc(var(--notch-height) - 10px);
 }
@@ -2011,11 +2016,6 @@ button.day-event:hover {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.is-wide .notes-header h2 {
-  /* clear of the window buttons' notch */
-  padding-right: var(--window-notch-width, 0px);
 }
 
 .is-narrow .notes-header {

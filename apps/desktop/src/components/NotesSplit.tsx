@@ -55,8 +55,8 @@ const preview = (note: Note) => {
 /**
  * A list's tasks (the children, its hero) with its notes beside them, or below
  * them when the window is narrow. The handle between the two drags to resize
- * them; the size is remembered on this device. On Windows the window buttons
- * and the toolbar sit in notches cut into whichever surface reaches their corner.
+ * them; the size is remembered on this device. The toolbar sits in a notch cut
+ * into whichever surface reaches its corner.
  */
 export function NotesSplit({
   children,

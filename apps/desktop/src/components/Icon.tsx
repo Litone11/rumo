@@ -42,9 +42,6 @@ export type IconName =
   | 'quote'
   | 'code'
   | 'divider'
-  | 'window-minimize'
-  | 'window-maximize'
-  | 'window-restore'
 
 const paths: Record<IconName, ReactNode> = {
   inbox: (
@@ -158,14 +155,6 @@ const paths: Record<IconName, ReactNode> = {
   quote: <path d="M5 6v12M9 8h10M9 12h10M9 16h6" />,
   code: <path d="m8.5 7.5-5 4.5 5 4.5M15.5 7.5l5 4.5-5 4.5M13.5 5l-3 14" />,
   divider: <path d="M4 12h16M8 7h8M8 17h8" />,
-  'window-minimize': <path d="M6 12h12" />,
-  'window-maximize': <rect x="6" y="6" width="12" height="12" rx="2" />,
-  'window-restore': (
-    <>
-      <rect x="5" y="9" width="10" height="10" rx="2" />
-      <path d="M9 9V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2" />
-    </>
-  ),
 }
 
 export function Icon({

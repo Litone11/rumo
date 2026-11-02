@@ -1,50 +1,47 @@
-import { type CSSProperties, useEffect, useState } from 'react'
-import { Icon } from './Icon'
+import type { CSSProperties } from 'react'
 import { notchMask } from './Toolbar'
 
-const isWindowsFrame = () => !!window.electronAPI && window.electronAPI.platform !== 'darwin'
-
-// The cut-out at the hero's top-right corner that holds the buttons: the
-// toolbar's notch mirrored, shallower to fit the shorter buttons
+// The traffic lights sit top-left on every system: macOS draws its own (x 18–70,
+// see trafficLightPosition in electron/main.ts) and WindowControls draws the same
+// on Windows. The sidebar button goes beside them (to x 112). With the sidebar
+// hidden they'd sit on the hero, so the toolbar's notch, mirrored, holds them.
 const NOTCH_HEIGHT = 46
 const NOTCH_CURVE = 52
-const NOTCH_WIDTH = NOTCH_CURVE + 3 * 36 + 2 * 2 + 8
+const NOTCH_WIDTH = NOTCH_CURVE + 116
 
-/** The CSS variables that cut the window buttons' notch into the hero (none on macOS) */
-export const windowNotchStyle = () =>
-  (isWindowsFrame()
+/** The CSS variables that cut the traffic lights' notch into the hero's top-left (sidebar hidden) */
+export const leftNotchStyle = (sidebarHidden: boolean) =>
+  (sidebarHidden
     ? {
-        '--window-notch': notchMask(NOTCH_WIDTH, NOTCH_HEIGHT, NOTCH_CURVE, true),
-        '--window-notch-width': `${NOTCH_WIDTH}px`,
-        '--window-notch-height': `${NOTCH_HEIGHT}px`,
-        '--hero-radius-top-right': '0',
+        '--left-notch': notchMask(NOTCH_WIDTH, NOTCH_HEIGHT, NOTCH_CURVE, 'both'),
+        '--left-notch-width': `${NOTCH_WIDTH}px`,
+        '--left-notch-height': `${NOTCH_HEIGHT}px`,
+        '--hero-radius-top-left': '0',
       }
     : {}) as CSSProperties
 
-/** Minimise, maximise and close for Windows, where the window has no native
- *  buttons; macOS keeps its traffic lights, so this renders nothing there */
+/** Close, minimise and maximise as macOS-style traffic lights, for Windows, where
+ *  the window has no native buttons; macOS keeps its own, so this renders nothing there */
 export function WindowControls() {
   const api = window.electronAPI
-  const [maximized, setMaximized] = useState(false)
-
-  useEffect(() => {
-    if (!api || !isWindowsFrame()) return
-    api.isMaximized().then(setMaximized)
-    return api.onMaximizedChange(setMaximized)
-  }, [api])
-
-  if (!api || !isWindowsFrame()) return null
+  if (!api || api.platform === 'darwin') return null
 
   return (
-    <div className="window-controls">
-      <button aria-label="Minimizar" onClick={api.minimize} type="button">
-        <Icon name="window-minimize" size={16} strokeWidth={1.6} />
-      </button>
-      <button aria-label={maximized ? 'Restaurar' : 'Maximizar'} onClick={api.toggleMaximize} type="button">
-        <Icon name={maximized ? 'window-restore' : 'window-maximize'} size={16} strokeWidth={1.6} />
-      </button>
+    <div className="traffic-lights">
       <button aria-label="Fechar" className="is-close" onClick={api.close} type="button">
-        <Icon name="close" size={16} strokeWidth={1.6} />
+        <svg aria-hidden="true" viewBox="0 0 12 12">
+          <path d="M3.5 3.5l5 5M8.5 3.5l-5 5" />
+        </svg>
+      </button>
+      <button aria-label="Minimizar" className="is-minimize" onClick={api.minimize} type="button">
+        <svg aria-hidden="true" viewBox="0 0 12 12">
+          <path d="M3 6h6" />
+        </svg>
+      </button>
+      <button aria-label="Maximizar" className="is-maximize" onClick={api.toggleMaximize} type="button">
+        <svg aria-hidden="true" viewBox="0 0 12 12">
+          <path d="M3.5 3.5h3.5l-3.5 3.5zM8.5 8.5H5l3.5-3.5z" />
+        </svg>
       </button>
     </div>
   )

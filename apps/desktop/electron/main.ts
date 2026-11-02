@@ -10,8 +10,8 @@ const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged
 let mainWindow: BrowserWindow | null = null
 
 // The translucent frame: the sidebar vibrancy on macOS, Mica on Windows 11.
-// Off macOS there are no native window buttons: the page draws its own
-// (WindowControls.tsx) in the strip above the hero, driven by the IPC below.
+// Off macOS there are no native window buttons: the page draws traffic lights
+// like the Mac's, in the same place (WindowControls.tsx), driven by the IPC below.
 const platformWindowOptions: Electron.BrowserWindowConstructorOptions =
   process.platform === 'darwin'
     ? {
@@ -32,7 +32,6 @@ ipcMain.on('window:toggle-maximize', () => {
   else mainWindow?.maximize()
 })
 ipcMain.on('window:close', () => mainWindow?.close())
-ipcMain.handle('window:is-maximized', () => mainWindow?.isMaximized() ?? false)
 
 function createWindow() {
   // The UI is dark-only; keep the vibrancy material dark even in light mode
@@ -67,10 +66,6 @@ function createWindow() {
     shell.openExternal(url)
     return { action: 'deny' }
   })
-
-  // keeps the page's maximise/restore button in step with the window
-  mainWindow.on('maximize', () => mainWindow?.webContents.send('window:maximized', true))
-  mainWindow.on('unmaximize', () => mainWindow?.webContents.send('window:maximized', false))
 
   mainWindow.on('closed', () => {
     mainWindow = null
