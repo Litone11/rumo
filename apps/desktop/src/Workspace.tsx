@@ -6,6 +6,9 @@ import { FloatingEditor, type Anchor } from './components/calendar/FloatingEdito
 import { Icon } from './components/Icon'
 import { ListEditor, type ListEditing } from './components/ListEditor'
 import { ListIcon } from './components/ListIcon'
+import { NoteView } from './components/NoteView'
+import { NotesSplit } from './components/NotesSplit'
+import { notesOf } from '@rumo/core/notes'
 import { Sidebar } from './components/Sidebar'
 import { NEW_HEADING, TaskListView, type DropTarget, type TaskSection } from './components/TaskListView'
 import { TaskEditor, type TaskDefaults } from './components/TaskEditor'
@@ -36,7 +39,7 @@ import {
 } from '@rumo/core/tasks'
 import type { Task, View } from '@rumo/core/types'
 
-const idIn = (view: View, prefix: 'area:' | 'project:') =>
+const idIn = (view: View, prefix: 'area:' | 'project:' | 'note:') =>
   view.startsWith(prefix) ? view.slice(prefix.length) : undefined
 
 const weekdayName = new Intl.DateTimeFormat('en-GB', { weekday: 'long' })
@@ -61,16 +64,17 @@ export default function Workspace({ user }: { user: User }) {
 
   const project = projectById.get(idIn(view, 'project:') ?? '')
   const area = areaById.get(idIn(view, 'area:') ?? '')
+  const note = library.notes.find((item) => item.id === idIn(view, 'note:'))
 
-  // A list that was open and then got deleted (here or on another device) falls back to Today.
-  // A list just created may not be in the snapshot yet, so only lists already seen count.
+  // A list or note that was open and then got deleted (here or on another device) falls back to Today.
+  // One just created may not be in the snapshot yet, so only those already seen count.
   const seenLists = useRef(new Set<string>())
   useEffect(() => {
-    const id = idIn(view, 'project:') ?? idIn(view, 'area:')
+    const id = idIn(view, 'project:') ?? idIn(view, 'area:') ?? idIn(view, 'note:')
     if (!id) return
-    if (project || area) seenLists.current.add(id)
+    if (project || area || note) seenLists.current.add(id)
     else if (seenLists.current.has(id)) setView('today')
-  }, [view, project, area])
+  }, [view, project, area, note])
 
   const taskDefaults = (): TaskDefaults => {
     if (project) return { projectId: project.id }
@@ -216,6 +220,38 @@ export default function Workspace({ user }: { user: User }) {
     })
   }
 
+  // ─── Notes ───────────────────────────────────────────────
+
+  // The list whose notes show beside its tasks: a project, an area, or the Inbox for notes in no list
+  const notesList: db.NoteList | null = project
+    ? { projectId: project.id }
+    : area
+      ? { areaId: area.id }
+      : view === 'inbox'
+        ? {}
+        : null
+  const listNotes = notesList
+    ? notesOf(library.notes, notesList, { project: (id) => projectById.has(id), area: (id) => areaById.has(id) })
+    : []
+
+  // where an open note belongs, for its way back (a list that's gone sends it to the Inbox)
+  const homeOf = (item: NonNullable<typeof note>): { view: View; name: string; list: db.NoteList } => {
+    const inProject = item.projectId ? projectById.get(item.projectId) : undefined
+    if (inProject) return { view: `project:${inProject.id}`, name: inProject.title, list: { projectId: inProject.id } }
+    const inArea = item.areaId ? areaById.get(item.areaId) : undefined
+    if (inArea) return { view: `area:${inArea.id}`, name: inArea.title, list: { areaId: inArea.id } }
+    return { view: 'inbox', name: 'Inbox', list: {} }
+  }
+
+  // a note the cloud refuses (e.g. its rules aren't deployed yet) would leave an empty page behind
+  const newNote = (list: db.NoteList) => {
+    const id = db.addNote(uid, list, () => {
+      setView((current) => (current === `note:${id}` ? 'today' : current))
+      window.alert('Couldn’t create the note: the database refused it. Check that the Firestore rules are deployed.')
+    })
+    navigate(`note:${id}`)
+  }
+
   // ─── Lists: new / edit / complete ────────────────────────
 
   const usedColors = [...projects.map((item) => item.color), ...library.areas.map(areaColor)]
@@ -264,6 +300,9 @@ export default function Workspace({ user }: { user: User }) {
 
   const toolbarActions: ToolbarAction[] = [
     { label: 'New task', icon: 'plus', onClick: newTask, shortcut: '⌘N' },
+    ...(!searchOpen && (notesList || note)
+      ? [{ label: 'New note', icon: 'note-plus' as const, onClick: () => newNote(note ? homeOf(note).list : notesList!) }]
+      : []),
     ...(project && !searchOpen
       ? [{ label: 'New heading', icon: 'heading' as const, onClick: () => db.addHeading(uid, project.id, NEW_HEADING) }]
       : []),
@@ -280,6 +319,25 @@ export default function Workspace({ user }: { user: User }) {
   const single = (items: Task[]): TaskSection[] => [{ id: 'main', tasks: items }]
 
   const renderContent = () => {
+    if (!searchOpen && view.startsWith('note:')) {
+      // a note just made shows once the snapshot has it
+      return note ? (
+        <NoteView
+          key={note.id}
+          listName={homeOf(note).name}
+          note={note}
+          onBack={() => navigate(homeOf(note).view)}
+          onDelete={() => {
+            db.deleteNote(uid, note.id)
+            navigate(homeOf(note).view)
+          }}
+          onSave={(fields) => db.updateNote(uid, note.id, fields)}
+        />
+      ) : (
+        <main className="content list-view" />
+      )
+    }
+
     if (searchOpen) {
       return (
         <TaskListView
@@ -574,7 +632,13 @@ export default function Workspace({ user }: { user: User }) {
           view={searchOpen ? null : view}
         />
 
-        {renderContent()}
+        {notesList && !searchOpen ? (
+          <NotesSplit notes={listNotes} onOpen={(item) => navigate(`note:${item.id}`)}>
+            {renderContent()}
+          </NotesSplit>
+        ) : (
+          renderContent()
+        )}
 
         <Toolbar actions={toolbarActions} />
 

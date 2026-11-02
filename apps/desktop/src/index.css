@@ -1858,6 +1858,499 @@ button.day-event:hover {
 
 /* ─── Narrow windows ─────────────────────────────────────── */
 
+/* ─── Notes beside (or below) a list's tasks ─────────────── */
+
+/* the hero and the notes panel share the space the hero had alone; the window
+   buttons' and the toolbar's notches move to whichever reaches their corner */
+.notes-split {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--frame);
+}
+
+.notes-split.is-wide {
+  grid-template-columns: minmax(0, 1fr) var(--frame) var(--notes-width);
+}
+
+.notes-split.is-narrow {
+  grid-template-rows: minmax(0, 1fr) var(--frame) var(--notes-height);
+}
+
+.notes-split > .content {
+  margin: 0;
+}
+
+.notes-split.is-wide > .content {
+  border-radius: 14px;
+  -webkit-mask: none;
+  mask: none;
+}
+
+.notes-split.is-narrow > .content {
+  border-radius: 14px var(--hero-radius-top-right, 14px) 14px 14px;
+  -webkit-mask:
+    linear-gradient(#000 0 0),
+    var(--window-notch, none) right top / var(--window-notch-width, 0px) var(--window-notch-height, 0px) no-repeat;
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0),
+    var(--window-notch, none) right top / var(--window-notch-width, 0px) var(--window-notch-height, 0px) no-repeat;
+  mask-composite: exclude;
+}
+
+.notes-handle {
+  position: relative;
+  cursor: col-resize;
+  -webkit-app-region: no-drag;
+}
+
+.is-narrow > .notes-handle {
+  cursor: row-resize;
+}
+
+.notes-handle::after {
+  position: absolute;
+  inset: calc(50% - 20px) 3px;
+  content: '';
+  background: rgba(var(--ink), 0.14);
+  border-radius: 2px;
+  transition: background 120ms;
+}
+
+.is-narrow > .notes-handle::after {
+  inset: 3px calc(50% - 20px);
+}
+
+.notes-handle:hover::after,
+.notes-handle:active::after {
+  background: rgba(var(--ink), 0.4);
+}
+
+.notes-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding: 18px 14px calc(var(--notch-height) - 10px);
+  overflow: hidden;
+  background: var(--hero);
+  border-radius: 14px 14px 0 14px;
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--ink), 0.05),
+    inset 0 1px 14px rgba(0, 0, 0, 0.22);
+  -webkit-app-region: no-drag;
+  -webkit-mask:
+    linear-gradient(#000 0 0),
+    var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat;
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0),
+    var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat;
+  mask-composite: exclude;
+}
+
+/* beside the tasks, the panel reaches the top corner too and holds the window buttons */
+.is-wide > .notes-panel {
+  border-radius: 14px var(--hero-radius-top-right, 14px) 0 14px;
+  -webkit-mask:
+    linear-gradient(#000 0 0),
+    var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat,
+    var(--window-notch, none) right top / var(--window-notch-width, 0px) var(--window-notch-height, 0px) no-repeat;
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0),
+    var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat,
+    var(--window-notch, none) right top / var(--window-notch-width, 0px) var(--window-notch-height, 0px) no-repeat;
+  /* after the shorthand, which resets it */
+  mask-composite: exclude;
+}
+
+.is-narrow > .notes-panel {
+  padding: 18px 28px calc(var(--notch-height) - 10px);
+}
+
+.notes-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.is-wide .notes-header h2 {
+  /* clear of the window buttons' notch */
+  padding-right: var(--window-notch-width, 0px);
+}
+
+.is-narrow .notes-header {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.notes-header h2 {
+  padding-left: 4px;
+  color: var(--text-strong);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.notes-header h2 span {
+  margin-left: 4px;
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.notes-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  color: var(--muted);
+  background: var(--wash);
+  border-radius: 10px;
+}
+
+.is-narrow .notes-search {
+  width: 240px;
+}
+
+.notes-search input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  user-select: text;
+}
+
+.notes-search input:focus-visible {
+  outline: none;
+}
+
+.notes-items {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.is-narrow .notes-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  align-content: start;
+  gap: 12px;
+}
+
+.note-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background 120ms;
+}
+
+.note-item:hover {
+  background: var(--hover);
+}
+
+.is-narrow .note-item {
+  gap: 6px;
+  height: 112px;
+  padding: 14px;
+  background: var(--surface-raised);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(var(--ink), 0.06);
+}
+
+.is-narrow .note-item:hover {
+  background: var(--control);
+}
+
+.note-item strong,
+.note-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-item strong {
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.note-item span {
+  color: var(--text-3);
+  font-size: 12.5px;
+}
+
+.is-narrow .note-item span {
+  display: -webkit-box;
+  flex: 1;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-height: 1.45;
+}
+
+.note-item small {
+  margin-top: auto;
+  color: var(--faint);
+  font-size: 11.5px;
+}
+
+.notes-empty {
+  padding: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ─── Notes ──────────────────────────────────────────────── */
+
+.note-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 8px;
+  color: var(--text-3);
+  background: var(--wash);
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+.note-back:hover {
+  color: var(--text-strong);
+  background: var(--hover);
+}
+
+.note-view .list-inner {
+  gap: 20px;
+}
+
+/* the title edits in place, set like every page's h1 */
+.note-title {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text-strong);
+  background: none;
+  border: 0;
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  resize: none;
+  user-select: text;
+}
+
+.note-title:focus-visible {
+  outline: none;
+}
+
+.note-title::placeholder,
+.note-input::placeholder,
+.note-empty {
+  color: var(--faint-2);
+}
+
+.note-editor {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 24px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.note-block {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+/* the rendered text and the textarea that replaces it share one look, so nothing jumps */
+.note-text,
+.note-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 1.6em;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text);
+  background: none;
+  border: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+  resize: none;
+  user-select: text;
+}
+
+.note-input:focus-visible {
+  outline: none;
+}
+
+.note-block.is-h1 {
+  margin-top: 18px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.note-block.is-h2 {
+  margin-top: 14px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.note-block.is-h3 {
+  margin-top: 8px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.note-block.is-h1 :is(.note-text, .note-input),
+.note-block.is-h2 :is(.note-text, .note-input),
+.note-block.is-h3 :is(.note-text, .note-input) {
+  color: var(--text-strong);
+}
+
+.note-marker {
+  flex: 0 0 auto;
+  min-width: 18px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.note-check {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 4px 1px 0;
+  accent-color: #7fb0ff;
+}
+
+.note-block.is-checked :is(.note-text, .note-input) {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+
+.note-block.is-quote {
+  padding-left: 14px;
+  box-shadow: inset 2px 0 0 rgba(var(--ink), 0.2);
+}
+
+.note-block.is-quote :is(.note-text, .note-input) {
+  color: var(--text-3);
+  font-style: italic;
+}
+
+.note-block.is-code {
+  margin: 4px 0;
+  padding: 12px 14px;
+  background: var(--surface-sunken);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px rgba(var(--ink), 0.05);
+}
+
+.note-block.is-code :is(.note-text, .note-input) {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.note-block.is-divider {
+  padding: 10px 0;
+}
+
+.note-block hr {
+  flex: 1;
+  height: 1px;
+  margin: 0;
+  background: rgba(var(--ink), 0.1);
+  border: 0;
+}
+
+.note-text strong {
+  color: var(--text-strong);
+  font-weight: 650;
+}
+
+.note-text code {
+  padding: 1px 5px;
+  color: var(--text-strong);
+  background: rgba(var(--ink), 0.08);
+  border-radius: 5px;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.88em;
+}
+
+.note-text a {
+  color: #7fb0ff;
+  text-underline-offset: 2px;
+}
+
+/* clicking under the last block keeps writing */
+.note-tail {
+  flex: 1;
+  min-height: 160px;
+  cursor: text;
+}
+
+/* the "/" menu, under the block it was typed in */
+.note-menu {
+  top: calc(100% + 2px);
+  left: 0;
+  /* set apart from the block it opens in (a heading, a quote…) */
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.4;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.note-menu > button {
+  align-items: center;
+  padding: 7px 10px;
+}
+
+.note-menu > button.is-active {
+  background: rgba(var(--ink), 0.09);
+}
+
+.note-menu > button span {
+  flex: 1;
+}
+
+.note-menu kbd {
+  color: var(--faint);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+}
+
 @media (max-width: 960px) {
   .app-shell {
     grid-template-columns: 200px minmax(0, 1fr);

@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   deleteField,
   doc,
   setDoc,
@@ -7,7 +8,7 @@ import {
   writeBatch,
   type Firestore,
 } from 'firebase/firestore'
-import type { Area, AreaDraft, Heading, Project, ProjectDraft, Task, TaskDraft } from './types'
+import type { Area, AreaDraft, Heading, Note, Project, ProjectDraft, Task, TaskDraft } from './types'
 import { getFirestore } from './firestore'
 import { nextOccurrence, shiftDeadline } from './repeat'
 
@@ -16,7 +17,7 @@ import { nextOccurrence, shiftDeadline } from './repeat'
  * updates at once, offline too) and syncs to the cloud in the background.
  */
 
-export type Kind = 'areas' | 'projects' | 'headings' | 'tasks'
+export type Kind = 'areas' | 'projects' | 'headings' | 'tasks' | 'notes'
 
 const db = getFirestore
 
@@ -229,3 +230,28 @@ export const deleteProject = (uid: string, project: Project, headings: Heading[]
         batch.update(ref(uid, 'tasks', task.id), { deletedAt: now(), headingId: deleteField() }),
       ),
   ]).catch(report('delete project'))
+
+// ─── Notes ──────────────────────────────────────────────────
+
+export type NoteList = Pick<Note, 'projectId' | 'areaId'>
+
+/**
+ * Makes an empty note in a project or area (neither: the Inbox); `onFailed`
+ * hears if the cloud refuses it (it then vanishes from the cache too)
+ */
+export const addNote = (uid: string, list: NoteList, onFailed?: (error: unknown) => void) => {
+  const id = newId()
+  const fields = { title: '', body: '', ...list, createdAt: now(), updatedAt: now() }
+  setDoc(ref(uid, 'notes', id), fields).catch((error) => {
+    report('add note')(error)
+    onFailed?.(error)
+  })
+  return id
+}
+
+/** Saves the note as it's typed: the title, the markdown body, or both */
+export const updateNote = (uid: string, id: string, fields: Partial<Pick<Note, 'title' | 'body'>>) =>
+  updateDoc(ref(uid, 'notes', id), { ...fields, updatedAt: now() }).catch(report('update note'))
+
+export const deleteNote = (uid: string, id: string) =>
+  deleteDoc(ref(uid, 'notes', id)).catch(report('delete note'))

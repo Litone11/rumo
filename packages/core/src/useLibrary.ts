@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { listOf, type Kind } from './db'
 import { getFirestore } from './firestore'
 import { buildLists } from './lists'
-import type { Area, Heading, Project, Task } from './types'
+import type { Area, Heading, Note, Project, Task } from './types'
 
 // ─── Data from earlier versions ─────────────────────────────
 
@@ -143,12 +143,13 @@ function useCollection<T extends { id: string }>(uid: string, kind: Kind) {
   return { items, loaded }
 }
 
-/** Everything the signed-in user has: areas, projects and tasks, kept live from Firestore. */
+/** Everything the signed-in user has: areas, projects, tasks and notes, kept live from Firestore. */
 export function useLibrary(uid: string) {
   const areas = useCollection<Area>(uid, 'areas')
   const projects = useCollection<Project>(uid, 'projects')
   const headings = useCollection<Heading>(uid, 'headings')
   const tasks = useCollection<StoredTask & { id: string }>(uid, 'tasks')
+  const notes = useCollection<Note>(uid, 'notes')
   const imported = useRef(false)
   const upgraded = useRef(false)
 
@@ -169,5 +170,11 @@ export function useLibrary(uid: string) {
     [areas.items, projects.items, headings.items],
   )
 
-  return { ...lists, tasks: tasks.items as Task[] }
+  // newest first, by when each was made, so a note being typed in keeps its place
+  const sortedNotes = useMemo(
+    () => [...notes.items].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')),
+    [notes.items],
+  )
+
+  return { ...lists, tasks: tasks.items as Task[], notes: sortedNotes }
 }

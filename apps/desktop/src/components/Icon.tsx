@@ -31,6 +31,16 @@ export type IconName =
   | 'next-week'
   | 'box'
   | 'notes'
+  | 'text'
+  | 'note-plus'
+  | 'heading-1'
+  | 'heading-2'
+  | 'heading-3'
+  | 'list'
+  | 'list-numbered'
+  | 'quote'
+  | 'code'
+  | 'divider'
   | 'window-minimize'
   | 'window-maximize'
   | 'window-restore'
@@ -131,6 +141,16 @@ const paths: Record<IconName, ReactNode> = {
   box: <path d="M4 8h16v10.5A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5ZM3 4.5h18V8H3ZM10 12h4" />,
   notes: <path d="M6 3.5h8.5L19 8v12.5H6ZM14 3.5V8h5M9 12h7M9 16h5" />,
   'sign-out': <path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" />,
+  text: <path d="M5 6.5V5h14v1.5M12 5v14M9.5 19h5" />,
+  'note-plus': <path d="M14 3.5H6v17h12V7.5ZM14 3.5v4h4M12 11v6M9 14h6" />,
+  'heading-1': <path d="M4 6v12M12 6v12M4 12h8M17 10l2.5-2v10" />,
+  'heading-2': <path d="M4 6v12M12 6v12M4 12h8M16.5 10a2.5 2.5 0 0 1 5 0c0 2.5-5 4.5-5 8h5" />,
+  'heading-3': <path d="M4 6v12M12 6v12M4 12h8M16.5 8h4.5l-2.5 3.5a2.75 2.75 0 1 1-2.5 4.5" />,
+  list: <path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />,
+  'list-numbered': <path d="M10 6.5h10M10 12h10M10 17.5h10M4 5h1.5v4M4 9h3M4 15.5a1.5 1.5 0 0 1 3 0c0 1.5-3 2-3 3.5h3" />,
+  quote: <path d="M5 6v12M9 8h10M9 12h10M9 16h6" />,
+  code: <path d="m8.5 7.5-5 4.5 5 4.5M15.5 7.5l5 4.5-5 4.5M13.5 5l-3 14" />,
+  divider: <path d="M4 12h16M8 7h8M8 17h8" />,
   'window-minimize': <path d="M6 12h12" />,
   'window-maximize': <rect x="6" y="6" width="12" height="12" rx="2" />,
   'window-restore': (

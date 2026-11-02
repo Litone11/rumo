@@ -85,7 +85,21 @@ export type TaskDraft = Pick<
   'title' | 'notes' | 'projectId' | 'headingId' | 'areaId' | 'when' | 'time' | 'duration' | 'deadline' | 'checklist' | 'repeat'
 >
 
-export type ProjectDraft = Pick<Project, 'title' | 'notes' | 'areaId' | 'color' | 'emoji'>
+/**
+ * A free-form page, written as markdown (see notes.ts for the blocks it holds).
+ * It belongs to a project or an area; with neither (or once its list is gone) it shows in the Inbox.
+ */
+export type Note = {
+  id: string
+  title: string
+  body: string
+  projectId?: string
+  areaId?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type ProjectDraft =Pick<Project, 'title' | 'notes' | 'areaId' | 'color' | 'emoji'>
 
 export type AreaDraft = { title: string; color: string; emoji?: string }
 
@@ -100,3 +114,4 @@ export type View =
   | 'trash'
   | `area:${string}`
   | `project:${string}`
+  | `note:${string}`
