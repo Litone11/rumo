@@ -18,7 +18,7 @@ import {
   SOMEDAY,
 } from '@rumo/core/tasks'
 import type { Project, Task, TaskDraft, View as ListView } from '@rumo/core/types'
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { LayoutAnimation, Pressable, SectionList, Share, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Library } from '../library'
@@ -30,7 +30,8 @@ import { DotsIcon, Icon } from './Icons'
 import { InlineTitle } from './InlineTitle'
 import { ListIcon } from './ListIcon'
 import { MonthCalendar } from './MonthCalendar'
-import { PillButton, PlusButton, RoundButton } from './RoundButton'
+import { NavBar } from './NavBar'
+import { PillButton, RoundButton } from './RoundButton'
 import { ActionsSheet, MoveSheet, PopoverMenu, QuickFind, RepeatSheet, WhenSheet, type SheetAction } from './Sheets'
 import { draftOf, TaskEditor, type TaskDefaults, type TaskEditorHandle } from './TaskEditor'
 import { TaskRow, todayContext } from './TaskRow'
@@ -124,6 +125,8 @@ export function ListPage({
   library,
   today,
   fresh = false,
+  notes,
+  newTaskRequest = 0,
   onBack,
   onNavigate,
 }: {
@@ -133,6 +136,10 @@ export function ListPage({
   today: Date
   /** a list just made: its name is selected, ready to type */
   fresh?: boolean
+  /** a list with notes beside it: the button that shows them, and a new note made in it */
+  notes?: { onShow: () => void; onNew: () => void }
+  /** goes up when the notes page asks for a new to-do here */
+  newTaskRequest?: number
   onBack: () => void
   onNavigate: (view: ListView) => void
 }) {
@@ -545,6 +552,14 @@ export function ListPage({
     requestAnimationFrame(() => list.current?.getScrollResponder()?.scrollToEnd({ animated: true }))
   }
 
+  // the notes page's + to-do slides back here and opens one
+  const lastRequest = useRef(newTaskRequest)
+  useEffect(() => {
+    if (newTaskRequest === lastRequest.current) return
+    lastRequest.current = newTaskRequest
+    newTask()
+  })
+
   const commit = (draft: TaskDraft | null) => {
     if (draft && editing?.taskId) db.updateTask(uid, editing.taskId, draft)
     else if (draft) db.addTask(uid, draft)
@@ -713,9 +728,16 @@ export function ListPage({
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.bar}>
-        <RoundButton label="Lists" onPress={onBack}>
-          <Icon color={colors.text} name="chevron-left" size={24} strokeWidth={2.4} />
-        </RoundButton>
+        <View style={styles.barStart}>
+          <RoundButton label="Lists" onPress={onBack}>
+            <Icon color={colors.text} name="chevron-left" size={24} strokeWidth={2.4} />
+          </RoundButton>
+          {notes && (
+            <RoundButton label="Notes" onPress={notes.onShow}>
+              <Icon color={colors.text} name="notes" size={22} strokeWidth={2} />
+            </RoundButton>
+          )}
+        </View>
         {editing ? (
           <PillButton label="Done" onPress={() => editor.current?.commit()} />
         ) : selecting ? (
@@ -902,7 +924,17 @@ export function ListPage({
         />
       )}
 
-      {page.defaults && !editing && !selecting && <PlusButton bottom={barBottom + 4} onPress={newTask} />}
+      {!editing && !selecting && (
+        <NavBar
+          actions={[
+            ...(page.defaults ? [{ label: 'New To-Do', icon: 'plus' as const, onPress: newTask }] : []),
+            ...(notes ? [{ label: 'New Note', icon: 'note-plus' as const, onPress: notes.onNew }] : []),
+            { label: 'Calendar', icon: 'calendar', active: view === 'calendar', onPress: () => view !== 'calendar' && onNavigate('calendar') },
+            { label: 'Upcoming', icon: 'upcoming', active: view === 'upcoming', onPress: () => view !== 'upcoming' && onNavigate('upcoming') },
+            { label: 'Search', icon: 'search', onPress: () => setOverlay({ kind: 'find' }) },
+          ]}
+        />
+      )}
 
       {overlay?.kind === 'when' && (
         <WhenSheet
@@ -991,7 +1023,8 @@ export function ListPage({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 62, paddingHorizontal: 16 },
-  // room at the end for the + button
+  barStart: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // room at the end for the bar along the bottom
   content: { paddingBottom: 140 },
   header: { paddingTop: 22, paddingBottom: 16, paddingHorizontal: 22 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

@@ -350,20 +350,30 @@ export function ActionsSheet({ title, actions, onClose }: { title: string; actio
 export function PopoverMenu({
   groups,
   bottom,
+  top,
   right = 20,
+  left,
   onClose,
 }: {
   groups: SheetAction[][]
-  /** how far above the screen's bottom edge the card sits */
-  bottom: number
+  /** how far above the screen's bottom edge the card sits (a menu opening up from a bar) */
+  bottom?: number
+  /** or how far below the top edge (a menu dropping down from a button at the top) */
+  top?: number
   /** how far in from the right edge, to line up with the button that opened it */
   right?: number
+  /** or from the left edge, for a button on that side */
+  left?: number
   onClose: () => void
 }) {
+  const place = {
+    ...(top !== undefined ? { top } : { bottom }),
+    ...(left !== undefined ? { left } : { right }),
+  }
   return (
     <Modal animationType="fade" onRequestClose={onClose} transparent visible>
       <Pressable accessibilityLabel="Close" onPress={onClose} style={[StyleSheet.absoluteFill, styles.menuBackdrop]} />
-      <Glass style={[styles.menu, { bottom, right }]}>
+      <Glass style={[styles.menu, place]}>
         <View aria-label="More actions" role="menu">
           {groups
             .filter((group) => group.length)

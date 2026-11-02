@@ -35,6 +35,18 @@ const PATHS = {
   heading: 'M4 7h16M4 12h10M4 17h7',
   account: 'M5 20a7 7 0 0 1 14 0',
   search: 'm20 20-3.5-3.5',
+  'note-plus': 'M14 3.5H6v17h12V7.5ZM14 3.5v4h4M12 11v6M9 14h6',
+  upcoming: 'M5 12h14M13 6l6 6-6 6',
+  // the kinds of line in a note, for the menu that turns a line into one
+  text: 'M5 6.5V5h14v1.5M12 5v14M9.5 19h5',
+  'heading-1': 'M4 6v12M12 6v12M4 12h8M17 10l2.5-2v10',
+  'heading-2': 'M4 6v12M12 6v12M4 12h8M16.5 10a2.5 2.5 0 0 1 5 0c0 2.5-5 4.5-5 8h5',
+  'heading-3': 'M4 6v12M12 6v12M4 12h8M16.5 8h4.5l-2.5 3.5a2.75 2.75 0 1 1-2.5 4.5',
+  list: 'M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01',
+  'list-numbered': 'M10 6.5h10M10 12h10M10 17.5h10M4 5h1.5v4M4 9h3M4 15.5a1.5 1.5 0 0 1 3 0c0 1.5-3 2-3 3.5h3',
+  quote: 'M5 6v12M9 8h10M9 12h10M9 16h6',
+  code: 'm8.5 7.5-5 4.5 5 4.5M15.5 7.5l5 4.5-5 4.5M13.5 5l-3 14',
+  divider: 'M4 12h16M8 7h8M8 17h8',
 } as const
 
 export type IconName = keyof typeof PATHS

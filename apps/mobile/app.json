@@ -34,7 +34,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#1d2028"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "rumo",
     "experiments": {

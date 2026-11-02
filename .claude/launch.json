@@ -29,6 +29,23 @@
         "VITE_FIREBASE_EMULATORS": "true",
         "VITE_FIREBASE_PROJECT_ID": "demo-rumo"
       }
+    },
+    {
+      "name": "mobile-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "web",
+        "-w",
+        "@rumo/mobile",
+        "--",
+        "--port",
+        "8081"
+      ],
+      "port": 8081,
+      "env": {
+        "BROWSER": "none"
+      }
     }
   ]
 }
