@@ -24,6 +24,15 @@ const shortDate = (key: string) => {
   return `${date.getDate()}/${date.getMonth() + 1}`
 }
 
+/** "09:00 – 09:45" for a task with a time and a duration, just "09:00" without one */
+const timeRange = (task: Task) => {
+  if (!task.time) return undefined
+  if (!task.duration) return task.time
+  const [hours, minutes] = task.time.split(':').map(Number)
+  const end = (hours * 60 + minutes + task.duration) % (24 * 60)
+  return `${task.time} – ${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`
+}
+
 /** Where a Today task comes from, and since when when it's overdue */
 export const todayContext = (task: Task, today: Date, todayKey: string, listName?: string) =>
   [task.when && isDate(task.when) && task.when < todayKey ? formatRelative(task.when, today) : undefined, listName]
@@ -109,6 +118,7 @@ export const TaskRow = memo(function TaskRow({
   showStar = true,
   showDate = true,
   context,
+  agendaColor,
   onToggle,
   onOpen,
   selected = false,
@@ -123,6 +133,8 @@ export const TaskRow = memo(function TaskRow({
   showDate?: boolean
   /** a small line under the title, e.g. its list in Upcoming */
   context?: string
+  /** in the Calendar's agenda: its list's colour, as a dot before its times, which go above the title */
+  agendaColor?: string
   onToggle: (task: Task) => void
   onOpen?: (task: Task) => void
   /** picked for the action bar: it shows as a blue card */
@@ -171,6 +183,14 @@ export const TaskRow = memo(function TaskRow({
         role="button"
         style={styles.body}
       >
+        {agendaColor && (
+          <View style={styles.agendaLine}>
+            <View style={[styles.agendaDot, { backgroundColor: agendaColor }]} />
+            <Text numberOfLines={1} style={styles.agendaText}>
+              {[timeRange(task), context].filter(Boolean).join(' · ') || 'Any time'}
+            </Text>
+          </View>
+        )}
         <View style={styles.titleLine}>
           {showStar && forToday && !task.completed && <StarIcon color={colors.today} size={17} />}
           {dateTag && (
@@ -185,7 +205,7 @@ export const TaskRow = memo(function TaskRow({
             <Icon color={colors.faint} name={steps.length ? 'checklist' : 'notes'} size={14} />
           )}
         </View>
-        {context || task.time ? (
+        {!agendaColor && (context || task.time) ? (
           <Text numberOfLines={1} style={styles.context}>
             {[task.time, context].filter(Boolean).join(' · ')}
           </Text>
@@ -279,6 +299,9 @@ const styles = StyleSheet.create({
   tag: { height: 26, justifyContent: 'center', paddingHorizontal: 7, borderRadius: 6, backgroundColor: colors.pill },
   tagText: { color: colors.text2, fontSize: 15 },
   context: { color: colors.muted, fontSize: 14 },
+  agendaLine: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  agendaDot: { width: 9, height: 9, borderRadius: 4.5 },
+  agendaText: { flexShrink: 1, color: colors.text3, fontSize: 14, fontWeight: '600' },
   deadline: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   deadlineText: { color: colors.text3, fontSize: 15 },
   deadlineLate: { color: colors.dangerText },

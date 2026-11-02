@@ -68,8 +68,11 @@ type Page = {
   defaults?: TaskDefaults
   /** the colour of a project's headings */
   accent?: string
-  /** shown under the title, before the to-dos: the Calendar's month */
-  above?: ReactNode
+  /**
+   * held under the top bar while the to-dos scroll: the Calendar's month. The
+   * list's name then goes small in the bar, beside back, to leave it room
+   */
+  pinned?: ReactNode
   /** projects and areas are renamed in place, by editing the title */
   rename?: (title: string) => void
 }
@@ -312,12 +315,17 @@ export function ListPage({
         }
 
       case 'calendar': {
-        const dayLabel = day === todayKey ? 'Today' : formatLong(fromKey(day))
+        const date = fromKey(day)
+        const dayLabel = day === todayKey ? 'Today' : formatLong(date)
+        // the agenda's heading: TODAY (or the weekday) in capitals, then the date
+        const relative =
+          day === todayKey ? 'Today' : day === toKey(addDays(today, 1)) ? 'Tomorrow' : day === toKey(addDays(today, -1)) ? 'Yesterday' : weekdayName.format(date)
+        const agendaBadge = <Text style={[styles.agendaDay, day === todayKey && styles.agendaToday]}>{relative.toUpperCase()}</Text>
         const due = deadlinesByDate.get(day) ?? []
         return {
           title: 'Calendar',
-          icon: builtIn('calendar'),
-          above: (
+          icon: <BuiltInIcon list="calendar" size={24} />,
+          pinned: (
             <MonthCalendar
               colorOf={library.colorOf}
               deadlinesByDate={deadlinesByDate}
@@ -331,8 +339,16 @@ export function ListPage({
             />
           ),
           sections: [
-            { key: 'day', title: dayLabel, variant: 'calendar' as const, data: tasksByDate.get(day) ?? [] },
-            ...(due.length ? [{ key: 'due', title: 'Due', variant: 'calendar' as const, data: due }] : []),
+            {
+              key: 'day',
+              badge: agendaBadge,
+              title: `${date.getDate()} ${monthName.format(date)}`,
+              variant: 'calendar' as const,
+              data: tasksByDate.get(day) ?? [],
+            },
+            ...(due.length
+              ? [{ key: 'due', badge: <Text style={[styles.agendaDay, styles.agendaDue]}>DUE</Text>, variant: 'calendar' as const, data: due }]
+              : []),
           ],
           emptyText: `Nothing planned for ${dayLabel === 'Today' ? 'today' : dayLabel}.`,
           context: listName,
@@ -691,8 +707,8 @@ export function ListPage({
   const sections = useMemo(() => {
     const withLogged = showLogged && logged.length ? [...page.sections, { key: 'logged', data: logged }] : page.sections
     const empty = withLogged.every((section) => section.data.length === 0) && view !== 'upcoming'
-    // headings in an empty project still show, so it's clear where to-dos will go
-    return empty && !withLogged.some((section) => section.variant === 'heading') ? [] : withLogged
+    // headings in an empty project still show, so it's clear where to-dos will go; so does the agenda's day
+    return empty && !withLogged.some((section) => section.variant === 'heading' || section.variant === 'calendar') ? [] : withLogged
   }, [page.sections, logged, showLogged, view])
 
   const editorFor = (task?: Task) => (
@@ -737,6 +753,14 @@ export function ListPage({
               <Icon color={colors.text} name="notes" size={22} strokeWidth={2} />
             </RoundButton>
           )}
+          {page.pinned && (
+            <View style={styles.barTitle}>
+              {page.icon}
+              <Text numberOfLines={1} role="heading" style={styles.barTitleText}>
+                {page.title}
+              </Text>
+            </View>
+          )}
         </View>
         {editing ? (
           <PillButton label="Done" onPress={() => editor.current?.commit()} />
@@ -748,6 +772,8 @@ export function ListPage({
           </RoundButton>
         ) : null}
       </View>
+
+      {page.pinned}
 
       <SectionList
         ListEmptyComponent={page.emptyText && !editing ? <Text style={styles.empty}>{page.emptyText}</Text> : undefined}
@@ -787,6 +813,8 @@ export function ListPage({
           </>
         }
         ListHeaderComponent={
+          // with a pinned panel, the name is up in the bar already
+          page.pinned ? undefined : (
           <View style={styles.header}>
             <View style={styles.titleRow}>
               {page.icon}
@@ -807,8 +835,8 @@ export function ListPage({
               )}
             </View>
             {page.subtitle ? <Text style={styles.subtitle}>{page.subtitle}</Text> : null}
-            {page.above ? <View style={styles.above}>{page.above}</View> : null}
           </View>
+          )
         }
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.content}
@@ -824,6 +852,7 @@ export function ListPage({
             editorFor(editingTask ?? item)
           ) : (
             <TaskRow
+              agendaColor={view === 'calendar' ? library.colorOf(item) : undefined}
               context={page.context?.(item)}
               onOpen={selecting ? toggleSelected : open}
               onSelect={toggleSelected}
@@ -836,6 +865,11 @@ export function ListPage({
               todayKey={todayKey}
             />
           )
+        }
+        renderSectionFooter={({ section }) =>
+          section.variant === 'calendar' && section.data.length === 0 && !editing ? (
+            <Text style={styles.empty}>Nothing planned.</Text>
+          ) : null
         }
         renderSectionHeader={({ section }) => {
           if (section.variant === 'heading') {
@@ -869,6 +903,14 @@ export function ListPage({
                 </Text>
                 <Icon color={colors.faint} name="chevron-right" size={16} strokeWidth={2.2} />
               </Pressable>
+            )
+          }
+          if (section.variant === 'calendar') {
+            return (
+              <View style={styles.agendaHeader}>
+                {section.badge}
+                {section.title ? <Text style={styles.agendaDate}>{section.title}</Text> : null}
+              </View>
             )
           }
           if (!section.title) return section.key === 'logged' ? <View style={styles.loggedGap} /> : null
@@ -1023,14 +1065,22 @@ export function ListPage({
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 62, paddingHorizontal: 16 },
-  barStart: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  barStart: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // a list's name beside back, when a pinned panel takes the room its big title had
+  barTitle: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 9, marginLeft: 4 },
+  barTitleText: { flexShrink: 1, color: colors.textStrong, fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
   // room at the end for the bar along the bottom
   content: { paddingBottom: 140 },
   header: { paddingTop: 22, paddingBottom: 16, paddingHorizontal: 22 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { flex: 1, color: colors.textStrong, fontSize: 34, fontWeight: '700', letterSpacing: -0.5 },
   subtitle: { marginTop: 10, color: colors.text2, fontSize: 18, lineHeight: 24 },
-  above: { marginTop: 18, marginHorizontal: -22 },
+  // the Calendar's agenda: TODAY in the accent (another day's name muted), then the date
+  agendaHeader: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 22, marginBottom: 4, marginHorizontal: 22 },
+  agendaDay: { color: colors.muted, fontSize: 14, fontWeight: '800', letterSpacing: 0.6 },
+  agendaToday: { color: colors.accent },
+  agendaDue: { color: colors.dangerText },
+  agendaDate: { color: colors.text2, fontSize: 15, fontWeight: '600' },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
