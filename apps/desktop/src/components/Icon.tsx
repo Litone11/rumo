@@ -10,6 +10,8 @@ export type IconName =
   | 'search'
   | 'chevron-left'
   | 'chevron-right'
+  | 'chevron-down'
+  | 'notes-panel'
   | 'clock'
   | 'trash'
   | 'close'
@@ -75,6 +77,13 @@ const paths: Record<IconName, ReactNode> = {
   ),
   'chevron-left': <path d="m15 18-6-6 6-6" />,
   'chevron-right': <path d="m9 18 6-6-6-6" />,
+  'chevron-down': <path d="m6 9 6 6 6-6" />,
+  'notes-panel': (
+    <>
+      <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
+      <path d="M14.5 5v14M17 9h1M17 12h1" />
+    </>
+  ),
   clock: (
     <>
       <circle cx="12" cy="12" r="8.5" />

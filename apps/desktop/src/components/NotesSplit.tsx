@@ -62,10 +62,13 @@ export function NotesSplit({
   children,
   notes,
   onOpen,
+  onHide,
 }: {
   children: ReactNode
   notes: Note[]
   onOpen: (note: Note) => void
+  /** minimises the panel; the toolbar's notes button brings it back */
+  onHide: () => void
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [wide, setWide] = useState(true)
@@ -159,9 +162,14 @@ export function NotesSplit({
 
       <section aria-label="Notes" className="notes-panel">
         <header className="notes-header">
-          <h2>
-            Notes {notes.length > 0 && <span>{notes.length}</span>}
-          </h2>
+          <div className="notes-title">
+            <h2>
+              Notes {notes.length > 0 && <span>{notes.length}</span>}
+            </h2>
+            <button aria-label="Hide notes" className="icon-button" onClick={onHide} title="Hide notes">
+              <Icon name={wide ? 'chevron-right' : 'chevron-down'} size={16} strokeWidth={2} />
+            </button>
+          </div>
           {notes.length > 0 && (
             <label className="notes-search">
               <Icon name="search" size={14} strokeWidth={2} />

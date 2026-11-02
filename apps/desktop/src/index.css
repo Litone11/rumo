@@ -2058,6 +2058,18 @@ button.day-event:hover {
   justify-content: space-between;
 }
 
+/* the heading and, at its end, the button that minimises the panel */
+.notes-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.is-narrow .notes-title {
+  flex: 1;
+}
+
 .notes-header h2 {
   padding-left: 4px;
   color: var(--text-strong);

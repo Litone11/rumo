@@ -43,6 +43,28 @@ const idIn = (view: View, prefix: 'area:' | 'project:' | 'note:') =>
   view.startsWith(prefix) ? view.slice(prefix.length) : undefined
 
 const SIDEBAR_KEY = 'rumo_sidebar'
+const NOTES_KEY = 'rumo_notes_panel'
+
+/** Whether a panel is shown, and a toggle for it; remembered on this device */
+function useShown(key: string) {
+  const [shown, setShown] = useState(() => {
+    try {
+      return localStorage.getItem(key) !== 'closed'
+    } catch {
+      return true
+    }
+  })
+  const toggle = () =>
+    setShown((open) => {
+      try {
+        localStorage.setItem(key, open ? 'closed' : 'open')
+      } catch {
+        // not remembered; it shows again next time
+      }
+      return !open
+    })
+  return [shown, toggle] as const
+}
 
 const weekdayName =new Intl.DateTimeFormat('en-GB', { weekday: 'long' })
 const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long' })
@@ -64,23 +86,9 @@ export default function Workspace({ user }: { user: User }) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
 
-  // the sidebar folds to a rail; remembered on this device
-  const [sidebarOpen, setSidebarOpen] = useState(() => {
-    try {
-      return localStorage.getItem(SIDEBAR_KEY) !== 'closed'
-    } catch {
-      return true
-    }
-  })
-  const toggleSidebar = () =>
-    setSidebarOpen((open) => {
-      try {
-        localStorage.setItem(SIDEBAR_KEY, open ? 'closed' : 'open')
-      } catch {
-        // not remembered; it opens again next time
-      }
-      return !open
-    })
+  // the sidebar and the notes panel can each be hidden; remembered on this device
+  const [sidebarOpen, toggleSidebar] = useShown(SIDEBAR_KEY)
+  const [notesOpen, toggleNotes] = useShown(NOTES_KEY)
 
   const project = projectById.get(idIn(view, 'project:') ?? '')
   const area = areaById.get(idIn(view, 'area:') ?? '')
@@ -334,6 +342,9 @@ export default function Workspace({ user }: { user: User }) {
       : []),
     { label: 'Calendar', icon: 'calendar', onClick: () => navigate('calendar'), pressed: !searchOpen && view === 'calendar' },
     { label: 'Upcoming', icon: 'upcoming', onClick: () => navigate('upcoming'), pressed: !searchOpen && view === 'upcoming' },
+    ...(notesList && !searchOpen
+      ? [{ label: notesOpen ? 'Hide notes' : 'Show notes', icon: 'notes-panel' as const, onClick: toggleNotes, pressed: notesOpen }]
+      : []),
     { label: 'Search', icon: 'search', onClick: () => setSearchOpen(true), pressed: searchOpen, shortcut: '⌘F' },
   ]
 
@@ -660,8 +671,8 @@ export default function Workspace({ user }: { user: User }) {
           view={searchOpen ? null : view}
         />
 
-        {notesList && !searchOpen ? (
-          <NotesSplit notes={listNotes} onOpen={(item) => navigate(`note:${item.id}`)}>
+        {notesList && notesOpen && !searchOpen ? (
+          <NotesSplit notes={listNotes} onHide={toggleNotes} onOpen={(item) => navigate(`note:${item.id}`)}>
             {renderContent()}
           </NotesSplit>
         ) : (
