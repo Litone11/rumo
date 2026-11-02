@@ -129,12 +129,20 @@ textarea::placeholder {
 /* ─── Shell ──────────────────────────────────────────────── */
 
 .app-shell {
+  --sidebar-width: 236px;
+
   position: relative;
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   width: 100vw;
   height: 100vh;
   background: var(--shell-tint);
+}
+
+/* the sidebar hidden: the hero takes the whole window, and only the button
+   that brings the sidebar back is left, over the hero's top-left corner */
+.app-shell.is-sidebar-collapsed {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* the hero sits inset in the shell: the same translucent frame as the
@@ -289,8 +297,36 @@ textarea,
 }
 
 .sidebar-top {
-  /* leaves room for the traffic lights */
+  /* leaves room for the traffic lights; the hide button sits at its end */
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   height: 32px;
+}
+
+.sidebar-toggle {
+  flex: 0 0 auto;
+}
+
+.sidebar-toggle.is-floating {
+  position: fixed;
+  z-index: 50;
+  top: 14px;
+  left: 20px;
+}
+
+/* on the Mac, beside the traffic lights */
+.is-mac > .sidebar-toggle.is-floating {
+  left: 86px;
+}
+
+/* the calendar's month title, in that corner, moves clear of it */
+.is-sidebar-collapsed .calendar-overlay {
+  padding-left: 64px;
+}
+
+.is-sidebar-collapsed.is-mac .calendar-overlay {
+  padding-left: 130px;
 }
 
 /* Windows has no traffic lights: the window buttons (WindowControls.tsx) sit
@@ -2353,7 +2389,7 @@ button.day-event:hover {
 
 @media (max-width: 960px) {
   .app-shell {
-    grid-template-columns: 200px minmax(0, 1fr);
+    --sidebar-width: 200px;
   }
 
   .list-view {

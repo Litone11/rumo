@@ -42,7 +42,9 @@ import type { Task, View } from '@rumo/core/types'
 const idIn = (view: View, prefix: 'area:' | 'project:' | 'note:') =>
   view.startsWith(prefix) ? view.slice(prefix.length) : undefined
 
-const weekdayName = new Intl.DateTimeFormat('en-GB', { weekday: 'long' })
+const SIDEBAR_KEY = 'rumo_sidebar'
+
+const weekdayName =new Intl.DateTimeFormat('en-GB', { weekday: 'long' })
 const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long' })
 
 /** A task open in place: an existing one, or a new one with its starting list and date */
@@ -61,6 +63,24 @@ export default function Workspace({ user }: { user: User }) {
   const [editing, setEditing] = useState<ListEditing | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
+
+  // the sidebar folds to a rail; remembered on this device
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_KEY) !== 'closed'
+    } catch {
+      return true
+    }
+  })
+  const toggleSidebar = () =>
+    setSidebarOpen((open) => {
+      try {
+        localStorage.setItem(SIDEBAR_KEY, open ? 'closed' : 'open')
+      } catch {
+        // not remembered; it opens again next time
+      }
+      return !open
+    })
 
   const project = projectById.get(idIn(view, 'project:') ?? '')
   const area = areaById.get(idIn(view, 'area:') ?? '')
@@ -99,6 +119,9 @@ export default function Workspace({ user }: { user: User }) {
         event.preventDefault()
         // a task already open saves first (it closes on its own), then the new one opens
         if (!taskEdit) newTask()
+      } else if (mod && event.key === '\\') {
+        event.preventDefault()
+        toggleSidebar()
       } else if (mod && event.key.toLowerCase() === 'f') {
         event.preventDefault()
         setSearchOpen(true)
@@ -619,7 +642,10 @@ export default function Workspace({ user }: { user: User }) {
 
   return (
     <ListsContext.Provider value={library}>
-      <div className="app-shell" style={{ ...notchStyle(toolbarActions.length), ...windowNotchStyle() }}>
+      <div
+        className={`app-shell${sidebarOpen ? '' : ' is-sidebar-collapsed'}${window.electronAPI?.platform === 'darwin' ? ' is-mac' : ''}`}
+        style={{ ...notchStyle(toolbarActions.length), ...windowNotchStyle() }}
+      >
         <Sidebar
           account={user.email ?? undefined}
           counts={counts}
@@ -628,6 +654,8 @@ export default function Workspace({ user }: { user: User }) {
           onNewProject={() => newProject()}
           onReorder={(kind, id, order) => db.moveList(uid, kind, id, order)}
           onSignOut={() => firebase && signOut(firebase.auth)}
+          folded={!sidebarOpen}
+          onToggle={toggleSidebar}
           progress={(projectId) => progressOf(tasks, projectId)}
           view={searchOpen ? null : view}
         />

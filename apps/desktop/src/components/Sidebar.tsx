@@ -44,6 +44,8 @@ export function Sidebar({
   onNewArea,
   onReorder,
   onSignOut,
+  folded,
+  onToggle,
 }: {
   /** null while search is open, so nothing is highlighted */
   view: View | null
@@ -58,6 +60,9 @@ export function Sidebar({
   /** a project or area dragged to a new place among its siblings */
   onReorder: (kind: 'areas' | 'projects', id: string, order: number) => void
   onSignOut: () => void
+  /** hidden, leaving only the button that opens it again */
+  folded: boolean
+  onToggle: () => void
 }) {
   const { areas, projects, areaById } = useLists()
   const looseProjects = projects.filter((project) => !project.areaId || !areaById.has(project.areaId))
@@ -130,10 +135,25 @@ export function Sidebar({
     )
   }
 
+  const toggle = (
+    <button
+      aria-expanded={!folded}
+      aria-label={folded ? 'Show sidebar' : 'Hide sidebar'}
+      className={`icon-button sidebar-toggle${folded ? ' is-floating' : ''}`}
+      onClick={onToggle}
+      title={`${folded ? 'Show' : 'Hide'} sidebar (Ctrl+\\)`}
+    >
+      <Icon name="sidebar" size={17} />
+    </button>
+  )
+
+  // hidden: only the button is left, floating over the hero's corner
+  if (folded) return toggle
+
   return (
     <aside className="sidebar">
-      {/* room for the window's traffic lights */}
-      <div className="sidebar-top" />
+      {/* room for the window's traffic lights, with the hide button at the end */}
+      <div className="sidebar-top">{toggle}</div>
 
       <div className="sidebar-scroll">
         {BUILT_IN_GROUPS.map((group) => (
