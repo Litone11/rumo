@@ -154,8 +154,9 @@ textarea::placeholder {
   overflow: hidden;
   background: var(--hero);
   /* no rounding bottom-right: that corner is cut away by the notch (and
-     top-left too while the sidebar is hidden, by the traffic lights' notch) */
-  border-radius: var(--hero-radius-top-left, 14px) 14px 0 14px;
+     top-left too while the sidebar is hidden, by the traffic lights' notch;
+     top-right on a page with its own actions, by theirs) */
+  border-radius: var(--hero-radius-top-left, 14px) var(--hero-radius-top-right, 14px) 0 14px;
   box-shadow:
     inset 0 0 0 1px rgba(var(--ink), 0.05),
     inset 0 1px 14px rgba(0, 0, 0, 0.22);
@@ -163,17 +164,49 @@ textarea::placeholder {
      flows into it and holds the toolbar; notchStyle() in Toolbar.tsx sizes
      the cut-out to the page's buttons. With the sidebar hidden, the same
      curve, mirrored, cuts the top-left corner for the traffic lights
-     (leftNotchStyle() in WindowControls.tsx) */
+     (leftNotchStyle() in WindowControls.tsx); an open note cuts the top-right
+     for its actions (actionsNotchStyle()) */
   -webkit-mask:
     linear-gradient(#000 0 0),
     var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat,
-    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat;
+    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat,
+    var(--top-notch, none) right top / var(--top-notch-width, 0px) var(--top-notch-height, 0px) no-repeat;
   -webkit-mask-composite: xor;
   mask:
     linear-gradient(#000 0 0),
     var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat,
-    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat;
+    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat,
+    var(--top-notch, none) right top / var(--top-notch-width, 0px) var(--top-notch-height, 0px) no-repeat;
   mask-composite: exclude;
+}
+
+/* an open note's actions, in the notch cut into the hero's top-right */
+.note-actions {
+  position: fixed;
+  z-index: 50;
+  top: 6px;
+  right: calc(var(--frame) + 4px);
+  display: flex;
+  gap: 2px;
+}
+
+.note-actions button {
+  display: grid;
+  width: 36px;
+  height: 28px;
+  color: var(--muted);
+  border-radius: 8px;
+  place-items: center;
+  transition: color 120ms, background 120ms;
+}
+
+.note-actions button:hover {
+  color: var(--text-strong);
+  background: var(--hover);
+}
+
+.note-actions .is-danger:hover {
+  color: var(--danger);
 }
 
 

@@ -1,4 +1,5 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell, ShareMenu } from 'electron'
+import { writeFile } from 'fs/promises'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -32,6 +33,28 @@ ipcMain.on('window:toggle-maximize', () => {
   else mainWindow?.maximize()
 })
 ipcMain.on('window:close', () => mainWindow?.close())
+
+// ─── A note as a .md file ───────────────────────────────────
+
+const fileNameFor = (title: string) => (title.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Untitled').slice(0, 100)
+
+/** The macOS share sheet (AirDrop, Mail, Messages…) with the note as a .md file */
+ipcMain.handle('note:share', async (_event, title: string, markdown: string) => {
+  if (process.platform !== 'darwin' || !mainWindow) return
+  const file = path.join(app.getPath('temp'), `${fileNameFor(title)}.md`)
+  await writeFile(file, markdown, 'utf8')
+  new ShareMenu({ filePaths: [file] }).popup({ window: mainWindow })
+})
+
+/** Saves the note as a .md file wherever the person picks */
+ipcMain.handle('note:export', async (_event, title: string, markdown: string) => {
+  if (!mainWindow) return
+  const { filePath } = await dialog.showSaveDialog(mainWindow, {
+    defaultPath: `${fileNameFor(title)}.md`,
+    filters: [{ name: 'Markdown', extensions: ['md'] }],
+  })
+  if (filePath) await writeFile(filePath, markdown, 'utf8')
+})
 
 function createWindow() {
   // The UI is dark-only; keep the vibrancy material dark even in light mode

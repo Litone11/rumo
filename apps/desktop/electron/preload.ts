@@ -5,6 +5,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   minimize: () => ipcRenderer.send('window:minimize'),
   toggleMaximize: () => ipcRenderer.send('window:toggle-maximize'),
   close: () => ipcRenderer.send('window:close'),
+  shareNote: (title: string, markdown: string) => ipcRenderer.invoke('note:share', title, markdown),
+  exportNote: (title: string, markdown: string) => ipcRenderer.invoke('note:export', title, markdown),
   onNewTask: (callback: () => void) => {
     const handler = () => callback()
     ipcRenderer.on('action:new-task', handler)

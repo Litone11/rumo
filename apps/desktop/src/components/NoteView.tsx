@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Note } from '@rumo/core/types'
 import { Icon } from './Icon'
 import { AutoTextarea, NoteEditor, type NoteEditorHandle } from './NoteEditor'
+import { actionsNotchStyle } from './WindowControls'
 
 const SAVE_DELAY = 400
 
@@ -74,8 +75,17 @@ export function NoteView({
     }
   }
 
+  // the note as one .md file: its title as the top heading, then its body
+  const body = useRef(note.body)
+  const asMarkdown = () => (title.trim() ? `# ${title.trim()}\n\n${body.current}` : body.current).trimEnd() + '\n'
+
+  const api = window.electronAPI
+  const canShare = api?.platform === 'darwin'
+  const actions = 1 + (api ? 1 : 0) + (canShare ? 1 : 0)
+
   return (
-    <main className="content list-view note-view">
+    <>
+    <main className="content list-view note-view" style={actionsNotchStyle(actions)}>
       <div className="list-inner">
         <button className="note-back" onClick={onBack}>
           <Icon name="chevron-left" size={14} strokeWidth={2} />
@@ -96,15 +106,34 @@ export function NoteView({
             placeholder="Untitled"
             value={title}
           />
-          <div className="page-actions">
-            <button aria-label="Delete note" className="icon-button is-round" onClick={confirmDelete} title="Delete note">
-              <Icon name="trash" size={18} />
-            </button>
-          </div>
         </header>
 
-        <NoteEditor handle={editor} initial={note.body} onChange={(body) => schedule({ body })} />
+        <NoteEditor
+          handle={editor}
+          initial={note.body}
+          onChange={(markdown) => {
+            body.current = markdown
+            schedule({ body: markdown })
+          }}
+        />
       </div>
     </main>
+
+    <div aria-label="Note actions" className="note-actions" role="toolbar">
+      {canShare && (
+        <button aria-label="Share" onClick={() => api.shareNote(title, asMarkdown())} title="Share as .md">
+          <Icon name="share" size={17} />
+        </button>
+      )}
+      {api && (
+        <button aria-label="Export as .md" onClick={() => api.exportNote(title, asMarkdown())} title="Export as .md">
+          <Icon name="download" size={17} />
+        </button>
+      )}
+      <button aria-label="Delete note" className="is-danger" onClick={confirmDelete} title="Delete note">
+        <Icon name="trash" size={17} />
+      </button>
+    </div>
+    </>
   )
 }

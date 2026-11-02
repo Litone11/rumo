@@ -33,6 +33,8 @@ export type IconName =
   | 'notes'
   | 'text'
   | 'note-plus'
+  | 'share'
+  | 'download'
   | 'sidebar'
   | 'heading-1'
   | 'heading-2'
@@ -146,7 +148,9 @@ const paths: Record<IconName, ReactNode> = {
       <path d="M9.5 5v14M6 9h1M6 12h1" />
     </>
   ),
-  'note-plus':<path d="M14 3.5H6v17h12V7.5ZM14 3.5v4h4M12 11v6M9 14h6" />,
+  'note-plus': <path d="M14 3.5H6v17h12V7.5ZM14 3.5v4h4M12 11v6M9 14h6" />,
+  share: <path d="M12 3.5v11M8 7.5l4-4 4 4M7 11H5.5v9h13v-9H17" />,
+  download: <path d="M12 4v11M8 11l4 4 4-4M5 19h14" />,
   'heading-1': <path d="M4 6v12M12 6v12M4 12h8M17 10l2.5-2v10" />,
   'heading-2': <path d="M4 6v12M12 6v12M4 12h8M16.5 10a2.5 2.5 0 0 1 5 0c0 2.5-5 4.5-5 8h5" />,
   'heading-3': <path d="M4 6v12M12 6v12M4 12h8M16.5 8h4.5l-2.5 3.5a2.75 2.75 0 1 1-2.5 4.5" />,

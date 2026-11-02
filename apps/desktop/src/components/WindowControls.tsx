@@ -20,6 +20,17 @@ export const leftNotchStyle = (sidebarHidden: boolean) =>
       }
     : {}) as CSSProperties
 
+/** The CSS variables for a notch at the hero's top-right holding a page's own actions (an open note's) */
+export const actionsNotchStyle = (buttons: number) => {
+  const width = NOTCH_CURVE + buttons * 36 + (buttons - 1) * 2 + 12
+  return {
+    '--top-notch': notchMask(width, NOTCH_HEIGHT, NOTCH_CURVE, 'vertical'),
+    '--top-notch-width': `${width}px`,
+    '--top-notch-height': `${NOTCH_HEIGHT}px`,
+    '--hero-radius-top-right': '0',
+  } as CSSProperties
+}
+
 /** Close, minimise and maximise as macOS-style traffic lights, for Windows, where
  *  the window has no native buttons; macOS keeps its own, so this renders nothing there */
 export function WindowControls() {
