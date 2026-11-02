@@ -12,10 +12,13 @@ export type ToolbarAction = {
 // The notch's geometry: an S-curve rising from the hero's bottom edge, then a
 // rounded corner where it meets the hero's right edge (see .content's mask)
 const NOTCH_HEIGHT = 64
-const NOTCH_CURVE = 64
+const NOTCH_CURVE = 48
 const NOTCH_RADIUS = 14
-const BUTTON_WIDTH = 46
-const PADDING = 12
+// each button and the gap after it, and the toolbar's padding (see .toolbar)
+const BUTTON_WIDTH = 38
+const PADDING = 8
+// the first button reaches back over the top of the curve, so the curve hugs it
+const OVERLAP = 12
 
 /** The notch's shape as a mask image. `flipped` mirrors it: 'vertical' for a
  *  cut-out at the hero's top-right corner, 'both' for its top-left (WindowControls.tsx) */
@@ -34,12 +37,13 @@ export const notchMask = (
 
 /** The CSS variables that size the hero's cut-out to fit this many buttons */
 export const notchStyle = (buttons: number) => {
-  const width = NOTCH_CURVE + buttons * BUTTON_WIDTH + PADDING
+  const toolbar = buttons * BUTTON_WIDTH + PADDING
+  const width = NOTCH_CURVE - OVERLAP + toolbar
   return {
     '--notch': notchMask(width),
     '--notch-width': `${width}px`,
     '--notch-height': `${NOTCH_HEIGHT}px`,
-    '--notch-curve': `${NOTCH_CURVE}px`,
+    '--toolbar-width': `${toolbar}px`,
   } as CSSProperties
 }
 
@@ -55,7 +59,7 @@ export function Toolbar({ actions }: { actions: ToolbarAction[] }) {
           onClick={action.onClick}
           title={action.shortcut ? `${action.label} (${action.shortcut})` : action.label}
         >
-          <Icon name={action.icon} size={18} strokeWidth={1.8} />
+          <Icon name={action.icon} size={21} strokeWidth={1.8} />
         </button>
       ))}
     </div>

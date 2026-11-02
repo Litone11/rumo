@@ -141,7 +141,7 @@ export function Sidebar({
       onClick={onToggle}
       title={`${folded ? 'Show' : 'Hide'} sidebar (Ctrl+\\)`}
     >
-      <Icon name="sidebar" size={17} />
+      <Icon name="sidebar" size={20} />
     </button>
   )
 

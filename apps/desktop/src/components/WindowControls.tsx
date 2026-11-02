@@ -4,10 +4,11 @@ import { notchMask } from './Toolbar'
 // The traffic lights sit top-left on every system: macOS draws its own (x 18–70,
 // see trafficLightPosition in electron/main.ts) and WindowControls draws the same
 // on Windows. The sidebar button goes beside them (to x 112). With the sidebar
-// hidden they'd sit on the hero, so the toolbar's notch, mirrored, holds them.
+// hidden they'd sit on the hero, so the toolbar's notch, mirrored, holds them,
+// its curve starting just past the button.
 const NOTCH_HEIGHT = 46
-const NOTCH_CURVE = 52
-const NOTCH_WIDTH = NOTCH_CURVE + 116
+const NOTCH_CURVE = 44
+const NOTCH_WIDTH = NOTCH_CURVE + 100
 
 /** The CSS variables that cut the traffic lights' notch into the hero's top-left (sidebar hidden) */
 export const leftNotchStyle = (sidebarHidden: boolean) =>

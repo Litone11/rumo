@@ -122,16 +122,16 @@ export function NoteView({
     <div aria-label="Note actions" className="note-actions" role="toolbar">
       {canShare && (
         <button aria-label="Share" onClick={() => api.shareNote(title, asMarkdown())} title="Share as .md">
-          <Icon name="share" size={17} />
+          <Icon name="share" size={19} />
         </button>
       )}
       {api && (
         <button aria-label="Export as .md" onClick={() => api.exportNote(title, asMarkdown())} title="Export as .md">
-          <Icon name="download" size={17} />
+          <Icon name="download" size={19} />
         </button>
       )}
       <button aria-label="Delete note" className="is-danger" onClick={confirmDelete} title="Delete note">
-        <Icon name="trash" size={17} />
+        <Icon name="trash" size={19} />
       </button>
     </div>
     </>
