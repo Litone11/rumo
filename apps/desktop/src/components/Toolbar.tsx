@@ -17,9 +17,12 @@ const NOTCH_RADIUS = 14
 const BUTTON_WIDTH = 46
 const PADDING = 12
 
-const notchMask = (width: number) => {
-  const path = `M0 ${NOTCH_HEIGHT}C34 ${NOTCH_HEIGHT} 30 ${NOTCH_RADIUS} ${NOTCH_CURVE} ${NOTCH_RADIUS}L${width - NOTCH_RADIUS} ${NOTCH_RADIUS}A${NOTCH_RADIUS} ${NOTCH_RADIUS} 0 0 0 ${width} 0L${width} ${NOTCH_HEIGHT}Z`
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${NOTCH_HEIGHT}' viewBox='0 0 ${width} ${NOTCH_HEIGHT}'><path d='${path}'/></svg>`
+/** The notch's shape as a mask image; `flipped` mirrors it top-to-bottom for a
+ *  cut-out at the hero's top-right corner (WindowControls.tsx) */
+export const notchMask = (width: number, height = NOTCH_HEIGHT, curve = NOTCH_CURVE, flipped = false) => {
+  const path = `M0 ${height}C${curve * 0.53} ${height} ${curve * 0.47} ${NOTCH_RADIUS} ${curve} ${NOTCH_RADIUS}L${width - NOTCH_RADIUS} ${NOTCH_RADIUS}A${NOTCH_RADIUS} ${NOTCH_RADIUS} 0 0 0 ${width} 0L${width} ${height}Z`
+  const transform = flipped ? ` transform='matrix(1 0 0 -1 0 ${height})'` : ''
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}' viewBox='0 0 ${width} ${height}'><path d='${path}'${transform}/></svg>`
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
 }
 

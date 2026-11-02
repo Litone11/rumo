@@ -145,21 +145,25 @@ textarea::placeholder {
   margin: var(--frame);
   overflow: hidden;
   background: var(--hero);
-  /* no rounding bottom-right: that corner is cut away by the notch */
-  border-radius: 14px 14px 0 14px;
+  /* no rounding bottom-right: that corner is cut away by the notch (and on
+     Windows top-right too, by the window buttons' notch) */
+  border-radius: 14px var(--hero-radius-top-right, 14px) 0 14px;
   box-shadow:
     inset 0 0 0 1px rgba(var(--ink), 0.05),
     inset 0 1px 14px rgba(0, 0, 0, 0.22);
   /* the bottom-right corner is cut away with a soft S-curve, so the frame
      flows into it and holds the toolbar; notchStyle() in Toolbar.tsx sizes
-     the cut-out to the page's buttons */
+     the cut-out to the page's buttons. On Windows the same curve, mirrored,
+     cuts the top-right corner for the window buttons (windowNotchStyle()) */
   -webkit-mask:
     linear-gradient(#000 0 0),
-    var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat;
+    var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat,
+    var(--window-notch, none) right top / var(--window-notch-width, 0px) var(--window-notch-height, 0px) no-repeat;
   -webkit-mask-composite: xor;
   mask:
     linear-gradient(#000 0 0),
-    var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat;
+    var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat,
+    var(--window-notch, none) right top / var(--window-notch-width, 0px) var(--window-notch-height, 0px) no-repeat;
   mask-composite: exclude;
 }
 
@@ -287,6 +291,37 @@ textarea,
 .sidebar-top {
   /* leaves room for the traffic lights */
   height: 32px;
+}
+
+/* Windows has no traffic lights: the window buttons (WindowControls.tsx) sit
+   in a notch cut into the hero's top-right corner, like the toolbar's below */
+.window-controls {
+  position: fixed;
+  z-index: 100;
+  top: 6px;
+  right: calc(var(--frame) + 4px);
+  display: flex;
+  gap: 2px;
+}
+
+.window-controls button {
+  display: grid;
+  width: 36px;
+  height: 28px;
+  color: var(--muted);
+  border-radius: 8px;
+  place-items: center;
+  transition: color 120ms, background 120ms;
+}
+
+.window-controls button:hover {
+  color: var(--text-strong);
+  background: var(--hover);
+}
+
+.window-controls .is-close:hover {
+  color: #fff;
+  background: #c42b1c;
 }
 
 .sidebar-scroll {
@@ -885,6 +920,8 @@ textarea,
   backdrop-filter: blur(22px) saturate(160%);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   pointer-events: auto;
+  /* on Windows, clears the window buttons' notch in the corner */
+  margin-right: max(0px, calc(var(--window-notch-width, 0px) - 18px));
 }
 
 .calendar-modes {

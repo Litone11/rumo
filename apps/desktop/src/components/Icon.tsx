@@ -31,6 +31,9 @@ export type IconName =
   | 'next-week'
   | 'box'
   | 'notes'
+  | 'window-minimize'
+  | 'window-maximize'
+  | 'window-restore'
 
 const paths: Record<IconName, ReactNode> = {
   inbox: (
@@ -128,6 +131,14 @@ const paths: Record<IconName, ReactNode> = {
   box: <path d="M4 8h16v10.5A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5ZM3 4.5h18V8H3ZM10 12h4" />,
   notes: <path d="M6 3.5h8.5L19 8v12.5H6ZM14 3.5V8h5M9 12h7M9 16h5" />,
   'sign-out': <path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" />,
+  'window-minimize': <path d="M6 12h12" />,
+  'window-maximize': <rect x="6" y="6" width="12" height="12" rx="2" />,
+  'window-restore': (
+    <>
+      <rect x="5" y="9" width="10" height="10" rx="2" />
+      <path d="M9 9V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2" />
+    </>
+  ),
 }
 
 export function Icon({

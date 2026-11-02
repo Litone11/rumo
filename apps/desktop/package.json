@@ -11,10 +11,11 @@
     "dev:electron": "wait-on tcp:5173 && electron .",
     "dev": "concurrently -k -r \"npm:dev:vite\" \"npm:dev:electron\"",
     "build:vite": "vite build",
-    "build:electron": "esbuild electron/main.ts electron/preload.ts --bundle --platform=node --format=esm --target=node20 --outdir=dist-electron --external:electron",
+    "build:electron": "esbuild electron/main.ts --bundle --platform=node --format=esm --target=node20 --outdir=dist-electron --external:electron && esbuild electron/preload.ts --bundle --platform=node --format=cjs --target=node20 --outfile=dist-electron/preload.cjs --external:electron",
     "build": "npm run build:vite && npm run build:electron",
     "package": "npm run build && node build/package.cjs",
     "package:dir": "npm run build && electron-builder --mac --dir",
+    "package:win": "npm run build && electron-builder --win",
     "start": "electron ."
   },
   "devDependencies": {
@@ -91,6 +92,24 @@
           "path": "/Applications"
         }
       ]
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-Setup-${version}.${ext}",
+      "shortcutName": "${productName}"
     },
     "afterPack": "build/after-pack.cjs"
   }

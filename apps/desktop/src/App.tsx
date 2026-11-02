@@ -1,9 +1,19 @@
 import { SignIn } from './components/SignIn'
+import { WindowControls } from './components/WindowControls'
 import { useAuth } from './hooks/useAuth'
 import { isFirebaseConfigured } from './lib/firebase'
 import Workspace from './Workspace'
 
 export default function App() {
+  return (
+    <>
+      <Screen />
+      <WindowControls />
+    </>
+  )
+}
+
+function Screen() {
   const user = useAuth()
 
   if (!isFirebaseConfigured) {

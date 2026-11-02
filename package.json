@@ -10,6 +10,7 @@
     "dev": "npm run dev -w @rumo/desktop",
     "build": "npm run build -w @rumo/desktop",
     "package": "npm run package -w @rumo/desktop",
+    "package:win": "npm run package:win -w @rumo/desktop",
     "mobile": "npm run start -w @rumo/mobile --",
     "emulators": "firebase emulators:start --only auth,firestore --project demo-rumo",
     "deploy:rules": "firebase deploy --only firestore:rules"

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell } from 'electron'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -9,8 +9,33 @@ const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged
 
 let mainWindow: BrowserWindow | null = null
 
+// The translucent frame: the sidebar vibrancy on macOS, Mica on Windows 11.
+// Off macOS there are no native window buttons: the page draws its own
+// (WindowControls.tsx) in the strip above the hero, driven by the IPC below.
+const platformWindowOptions: Electron.BrowserWindowConstructorOptions =
+  process.platform === 'darwin'
+    ? {
+        titleBarStyle: 'hiddenInset',
+        trafficLightPosition: { x: 18, y: 18 },
+        vibrancy: 'sidebar',
+        visualEffectState: 'active',
+        transparent: true,
+      }
+    : {
+        titleBarStyle: 'hidden',
+        backgroundMaterial: 'mica',
+      }
+
+ipcMain.on('window:minimize', () => mainWindow?.minimize())
+ipcMain.on('window:toggle-maximize', () => {
+  if (mainWindow?.isMaximized()) mainWindow.unmaximize()
+  else mainWindow?.maximize()
+})
+ipcMain.on('window:close', () => mainWindow?.close())
+ipcMain.handle('window:is-maximized', () => mainWindow?.isMaximized() ?? false)
+
 function createWindow() {
-  // The UI is dark-only; keep the vibrancy material dark even in macOS light mode
+  // The UI is dark-only; keep the vibrancy material dark even in light mode
   nativeTheme.themeSource = 'dark'
 
   mainWindow = new BrowserWindow({
@@ -19,15 +44,12 @@ function createWindow() {
     minWidth: 880,
     minHeight: 580,
     title: 'Rumo',
-    titleBarStyle: 'hiddenInset',
-    trafficLightPosition: { x: 18, y: 18 },
-    vibrancy: 'sidebar',
-    visualEffectState: 'active',
+    ...platformWindowOptions,
     backgroundColor: '#00000000',
-    transparent: true,
     hasShadow: true,
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      // CommonJS: Electron can't load an ESM preload from a Windows path
+      preload: path.join(__dirname, 'preload.cjs'),
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: false,
@@ -45,6 +67,10 @@ function createWindow() {
     shell.openExternal(url)
     return { action: 'deny' }
   })
+
+  // keeps the page's maximise/restore button in step with the window
+  mainWindow.on('maximize', () => mainWindow?.webContents.send('window:maximized', true))
+  mainWindow.on('unmaximize', () => mainWindow?.webContents.send('window:maximized', false))
 
   mainWindow.on('closed', () => {
     mainWindow = null
