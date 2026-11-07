@@ -35,10 +35,13 @@ const shortDay = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'nume
 export function WhenPicker({
   value,
   today,
+  startOnRepeat = false,
   onChange,
   onClose,
 }: {
   value: WhenValue
+  /** opened for its repeat section */
+  startOnRepeat?: boolean
   today: Date
   onChange: (value: WhenValue) => void
   onClose: () => void
@@ -46,7 +49,7 @@ export function WhenPicker({
   const placement = usePlacement<HTMLDivElement>()
   const [typed, setTyped] = useState('')
   const [showTime, setShowTime] = useState(Boolean(value.time))
-  const [showRepeat, setShowRepeat] = useState(Boolean(value.repeat))
+  const [showRepeat, setShowRepeat] = useState(startOnRepeat || Boolean(value.repeat))
   const parsed = typed.trim() ? parseWhen(typed, today) : undefined
   const dated = isDate(value.when)
   const todayKey = toKey(today)

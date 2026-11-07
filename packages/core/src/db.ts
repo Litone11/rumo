@@ -60,9 +60,10 @@ export const addTask = (uid: string, draft: TaskDraft, order = Date.now()) =>
     updatedAt: now(),
   }).catch(report('add task'))
 
-/** Saves the task editor: every field it shows, cleared ones removed */
-export const updateTask = (uid: string, id: string, draft: TaskDraft) =>
+/** Saves the task editor: every field it shows, cleared ones removed (and its new place, if it moved with them) */
+export const updateTask = (uid: string, id: string, draft: TaskDraft, order?: number) =>
   updateDoc(ref(uid, 'tasks', id), {
+    ...(order === undefined ? {} : { order }),
     title: draft.title,
     notes: orRemove(draft.notes),
     projectId: orRemove(draft.projectId),
@@ -249,9 +250,15 @@ export const addNote = (uid: string, list: NoteList, onFailed?: (error: unknown)
   return id
 }
 
-/** Saves the note as it's typed: the title, the markdown body, or both */
-export const updateNote = (uid: string, id: string, fields: Partial<Pick<Note, 'title' | 'body'>>) =>
-  updateDoc(ref(uid, 'notes', id), { ...fields, updatedAt: now() }).catch(report('update note'))
+/** Saves the note as it's typed (the title, the markdown body, or both), or its day (undefined takes it off) */
+export const updateNote = (uid: string, id: string, fields: Partial<Pick<Note, 'title' | 'body' | 'when'>>) => {
+  const { when, ...text } = fields
+  return updateDoc(ref(uid, 'notes', id), {
+    ...text,
+    ...('when' in fields ? { when: when ?? deleteField() } : {}),
+    updatedAt: now(),
+  }).catch(report('update note'))
+}
 
 export const deleteNote = (uid: string, id: string) =>
   deleteDoc(ref(uid, 'notes', id)).catch(report('delete note'))

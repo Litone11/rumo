@@ -1,11 +1,18 @@
-import type { CSSProperties, DragEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from 'react'
 import { useLists } from '@rumo/core/ListsContext'
 import { fromKey } from '@rumo/core/dates'
 import { describeRepeat } from '@rumo/core/repeat'
 import type { Task } from '@rumo/core/types'
 import { Icon } from './Icon'
+import type { EditorFocus } from './TaskEditor'
 
 const pillFormat = new Intl.DateTimeFormat('en-GB', { month: 'short', day: 'numeric' })
+
+// ticked, a row shows it's done for this long, while it can still be unticked, and then folds away
+const TICK_HOLD_MS = 550
+const FOLD_MS = 240
+// if the save never takes it off the list, it comes back
+const SAVE_WAIT_MS = 2000
 
 /** "Due today", "Due tomorrow", "3 days left", "2 days late" */
 const deadlineLabel = (deadline: string, today: Date) => {
@@ -47,11 +54,14 @@ export function TaskRow({
   trashed = false,
   showTodayStar = true,
   draggable = false,
-  dropEdge,
+  carried = false,
+  gap,
+  menuOpen = false,
   onToggle,
   onOpen,
   onTrash,
   onRestore,
+  onMenu,
   onDragStart,
   onDragOver,
 }: {
@@ -69,17 +79,90 @@ export function TaskRow({
   /** the star that marks tasks for today (off in Today itself) */
   showTodayStar?: boolean
   draggable?: boolean
-  /** where a dragged task would land relative to this row */
-  dropEdge?: 'before' | 'after'
+  /** it's the row being dragged: its own place closes up */
+  carried?: boolean
+  /** a dragged row would land just before this one: this much room opens above it */
+  gap?: number
+  /** its right-click menu is showing */
+  menuOpen?: boolean
   onToggle: (task: Task) => void
-  /** opens the task in place; 'when' opens its date picker straight away */
-  onOpen: (task: Task, focus?: 'when') => void
+  /** opens the task in place; a focus opens that picker straight away */
+  onOpen: (task: Task, focus?: EditorFocus) => void
   onTrash: (task: Task) => void
   onRestore?: (task: Task) => void
+  /** right-clicked */
+  onMenu?: (task: Task) => void
   onDragStart?: (event: DragEvent, task: Task) => void
   onDragOver?: (event: DragEvent, task: Task) => void
 }) {
   const { colorOf } = useLists()
+
+  // Ticked, it's done at once on screen, but only saved once it has folded away: until then it can be
+  // unticked, and the list doesn't redraw under the animation. Leaving the page saves it straight away
+  const [ticked, setTicked] = useState(false)
+  const rowRef = useRef<HTMLDivElement>(null)
+  const timer = useRef<number | undefined>(undefined)
+  const unsaved = useRef(false)
+  const folding = useRef<Animation | null>(null)
+  const latest = useRef({ onToggle, task })
+  useEffect(() => {
+    latest.current = { onToggle, task }
+  })
+
+  const save = () => {
+    if (!unsaved.current) return
+    unsaved.current = false
+    window.clearTimeout(timer.current)
+    latest.current.onToggle(latest.current.task)
+    timer.current = window.setTimeout(() => {
+      folding.current?.cancel()
+      folding.current = null
+      setTicked(false)
+    }, SAVE_WAIT_MS)
+  }
+  const saveRef = useRef(save)
+  useEffect(() => {
+    saveRef.current = save
+  })
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current)
+      saveRef.current()
+      window.clearTimeout(timer.current)
+    },
+    [],
+  )
+
+  const tick = () => {
+    if (task.completed) return onToggle(task)
+    if (folding.current) return
+    if (ticked) {
+      window.clearTimeout(timer.current)
+      unsaved.current = false
+      setTicked(false)
+      return
+    }
+    unsaved.current = true
+    setTicked(true)
+    timer.current = window.setTimeout(() => {
+      const row = rowRef.current
+      if (!row) return save()
+      const { height } = row.getBoundingClientRect()
+      const fold = row.animate(
+        [
+          { height: `${height}px`, opacity: 0.45, overflow: 'hidden' },
+          { height: '0px', paddingTop: '0px', opacity: 0, overflow: 'hidden' },
+        ],
+        { duration: FOLD_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+      )
+      folding.current = fold
+      fold.onfinish = save
+      // a window in the background may never finish the animation
+      timer.current = window.setTimeout(save, FOLD_MS + 150)
+    }, TICK_HOLD_MS)
+  }
+
+  const done = task.completed || ticked
   const steps = task.checklist ?? []
   const stepsDone = steps.filter((step) => step.done).length
   const open = !task.completed
@@ -87,11 +170,20 @@ export function TaskRow({
 
   return (
     <div
-      className={`task-row${task.completed ? ' is-done' : ''}${dropEdge ? ` drop-${dropEdge}` : ''}`}
+      className={`task-row${done ? ' is-done' : ''}${ticked ? ' is-ticked' : ''}${carried ? ' is-carried' : ''}${menuOpen ? ' is-menu' : ''}`}
       draggable={draggable}
+      // anywhere on the row opens it, but for what's a control of its own
+      onClick={(event) => {
+        if (!(event.target as HTMLElement).closest('button, a, input, textarea, label')) onOpen(task)
+      }}
+      ref={rowRef}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        onMenu?.(task)
+      }}
       onDragOver={onDragOver && ((event) => onDragOver(event, task))}
       onDragStart={onDragStart && ((event) => onDragStart(event, task))}
-      style={{ '--area': colorOf(task) } as CSSProperties}
+      style={{ '--area': colorOf(task), ...(gap ? { paddingTop: `calc(6px + ${gap}px)` } : {}) } as CSSProperties}
     >
       {trashed ? (
         <button aria-label="Put back" className="task-check is-restore" onClick={() => onRestore?.(task)} title="Put back">
@@ -101,9 +193,9 @@ export function TaskRow({
         <button
           aria-label={task.completed ? 'Reopen task' : 'Complete task'}
           className="task-check"
-          onClick={() => onToggle(task)}
+          onClick={tick}
         >
-          <span>{task.completed && <Icon name="check" size={12} strokeWidth={3} />}</span>
+          <span>{done && <Icon name="check" size={12} strokeWidth={3} />}</span>
         </button>
       )}
 

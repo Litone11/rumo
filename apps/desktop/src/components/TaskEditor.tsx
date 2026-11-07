@@ -5,7 +5,7 @@ import { newId } from '@rumo/core/db'
 import { areaColor, INBOX_COLOR } from '@rumo/core/lists'
 import { describeRepeat } from '@rumo/core/repeat'
 import { isDate, SOMEDAY } from '@rumo/core/tasks'
-import type { ChecklistItem, Task, TaskDraft } from '@rumo/core/types'
+import type { ChecklistItem, Task, TaskDraft, View } from '@rumo/core/types'
 import { Icon } from './Icon'
 import { DeadlinePicker } from './pickers/DeadlinePicker'
 import { ListPicker, type ListValue } from './pickers/ListPicker'
@@ -16,7 +16,10 @@ export type TaskDefaults = Pick<TaskDraft, 'projectId' | 'headingId' | 'areaId' 
 
 type Popover = 'when' | 'deadline' | 'list' | null
 
-const draftOf = (task: Task | undefined, defaults: TaskDefaults): TaskDraft => ({
+/** What an opened task starts on: a picker, or the When picker's repeat section */
+export type EditorFocus = Exclude<Popover, null> | 'repeat'
+
+export const draftOf = (task: Task | undefined, defaults: TaskDefaults): TaskDraft => ({
   title: task?.title ?? '',
   notes: task?.notes,
   projectId: task ? task.projectId : defaults.projectId,
@@ -38,6 +41,7 @@ export function TaskEditor({
   task,
   defaults,
   today,
+  view,
   startWith,
   onCommit,
   onTrash,
@@ -46,15 +50,17 @@ export function TaskEditor({
   task?: Task
   defaults: TaskDefaults
   today: Date
-  /** a popover to open straight away (e.g. from a row's When shortcut) */
-  startWith?: Popover
+  /** the page it's open on: on its own list's page, there's no need to say which list it's in */
+  view: View
+  /** a picker to open straight away (e.g. from a row's When shortcut) */
+  startWith?: EditorFocus
   /** saves (or, for a new task with no title, drops) and closes */
   onCommit: (draft: TaskDraft | null) => void
   onTrash?: () => void
 }) {
-  const { projectById, areaById, headingsOf } = useLists()
+  const { projectById, areaById } = useLists()
   const [draft, setDraft] = useState(() => draftOf(task, defaults))
-  const [popover, setPopover] = useState<Popover>(startWith ?? null)
+  const [popover, setPopover] = useState<Popover>(startWith === 'repeat' ? 'when' : (startWith ?? null))
   const rootRef = useRef<HTMLDivElement>(null)
   const focusStep = useRef<string | null>(null)
   // the outside-click listener is set up once, so it reads the latest values through refs
@@ -132,7 +138,8 @@ export function TaskEditor({
   const whenValue: WhenValue = { when: draft.when, time: draft.time, duration: draft.duration, repeat: draft.repeat }
   const project = draft.projectId ? projectById.get(draft.projectId) : undefined
   const area = draft.areaId ? areaById.get(draft.areaId) : undefined
-  const heading = draft.projectId && draft.headingId ? headingsOf(draft.projectId).find((h) => h.id === draft.headingId) : undefined
+  const list = project ?? area
+  const listView = project ? `project:${project.id}` : area ? `area:${area.id}` : undefined
   const checkColor = project?.color ?? (area ? areaColor(area) : INBOX_COLOR)
   const isToday = draft.when === toKey(today)
 
@@ -255,11 +262,10 @@ export function TaskEditor({
               </button>
             </span>
           )}
-          {(project || area) && (
+          {list && listView !== view && (
             <button className="editor-chip is-list" onClick={() => toggle('list')} type="button">
-              {(project ?? area)!.emoji && <span>{(project ?? area)!.emoji}</span>}
-              {(project ?? area)!.title}
-              {heading && <span className="editor-chip-extra">› {heading.title}</span>}
+              {list.emoji && <span>{list.emoji}</span>}
+              {list.title}
             </button>
           )}
         </div>
@@ -295,6 +301,7 @@ export function TaskEditor({
           <WhenPicker
             onChange={(value) => update({ when: value.when, time: value.time, duration: value.duration, repeat: value.repeat })}
             onClose={() => setPopover(null)}
+            startOnRepeat={startWith === 'repeat'}
             today={today}
             value={whenValue}
           />

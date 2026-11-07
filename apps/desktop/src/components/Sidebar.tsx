@@ -41,9 +41,11 @@ export function Sidebar({
   onNewProject,
   onNewArea,
   onReorder,
+  onSearch,
   onSignOut,
   folded,
   onToggle,
+  searching,
 }: {
   /** null while search is open, so nothing is highlighted */
   view: View | null
@@ -61,6 +63,8 @@ export function Sidebar({
   /** hidden, leaving only the button that opens it again */
   folded: boolean
   onToggle: () => void
+  onSearch: () => void
+  searching: boolean
 }) {
   const { areas, projects, areaById } = useLists()
   const looseProjects = projects.filter((project) => !project.areaId || !areaById.has(project.areaId))
@@ -145,13 +149,35 @@ export function Sidebar({
     </button>
   )
 
-  // hidden: only the button is left, floating over the hero's corner
-  if (folded) return toggle
+  const search = (
+    <button
+      aria-label="Search"
+      aria-pressed={searching}
+      className={`icon-button sidebar-search${folded ? ' is-floating' : ''}`}
+      onClick={onSearch}
+      title="Search (⌘F)"
+    >
+      <Icon name="search" size={20} />
+    </button>
+  )
+
+  // hidden: only these buttons are left, floating over the hero's corner
+  if (folded) {
+    return (
+      <>
+        {toggle}
+        {search}
+      </>
+    )
+  }
 
   return (
     <aside className="sidebar">
-      {/* room for the window's traffic lights, with the hide button at the end */}
-      <div className="sidebar-top">{toggle}</div>
+      {/* room for the window's traffic lights, with the buttons at the end */}
+      <div className="sidebar-top">
+        {search}
+        {toggle}
+      </div>
 
       <div className="sidebar-scroll">
         {BUILT_IN_GROUPS.map((group) => (

@@ -11,6 +11,7 @@ export function StarIcon({ size = 18, color }: { size?: number; color: string })
 
 // Line icons, drawn the same way as the Mac's
 const PATHS = {
+  smile: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.5 14.5a4.2 4.2 0 0 0 7 0M9 9.5h.01M15 9.5h.01',
   check: 'm5 12.5 4.5 4.5L19 7.5',
   flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
   'sign-out': 'M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9',
@@ -36,7 +37,6 @@ const PATHS = {
   account: 'M5 20a7 7 0 0 1 14 0',
   search: 'm20 20-3.5-3.5',
   'note-plus': 'M14 3.5H6v17h12V7.5ZM14 3.5v4h4M12 11v6M9 14h6',
-  upcoming: 'M5 12h14M13 6l6 6-6 6',
   // the kinds of line in a note, for the menu that turns a line into one
   text: 'M5 6.5V5h14v1.5M12 5v14M9.5 19h5',
   'heading-1': 'M4 6v12M12 6v12M4 12h8M17 10l2.5-2v10',

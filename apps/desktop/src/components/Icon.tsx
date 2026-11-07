@@ -80,8 +80,8 @@ const paths: Record<IconName, ReactNode> = {
   'chevron-down': <path d="m6 9 6 6 6-6" />,
   'notes-panel': (
     <>
-      <rect x="3.5" y="5" width="17" height="14" rx="2.5" />
-      <path d="M14.5 5v14M17 9h1M17 12h1" />
+      <rect x="6.5" y="3.5" width="13" height="17" rx="2" />
+      <path d="M4 8h4.5M4 12h4.5M4 16h4.5M11.5 8.5h5M11.5 12h5" />
     </>
   ),
   clock: (

@@ -7,6 +7,7 @@ import { Icon } from './Icon'
 const WIDE_FROM = 820
 const DEFAULT_WIDTH = 340
 const DEFAULT_HEIGHT = 260
+const MIN_WIDTH = 260
 const MIN_HEIGHT = 150
 // the tasks always keep at least this much room
 const MIN_TASKS = 360
@@ -55,20 +56,17 @@ const preview = (note: Note) => {
 /**
  * A list's tasks (the children, its hero) with its notes beside them, or below
  * them when the window is narrow. The handle between the two drags to resize
- * them; the size is remembered on this device. The toolbar sits in a notch cut
- * into whichever surface reaches its corner.
+ * them; the size is remembered on this device. The toolbar and the top-right
+ * actions sit in notches cut into whichever surface reaches their corner.
  */
 export function NotesSplit({
   children,
   notes,
   onOpen,
-  onHide,
 }: {
   children: ReactNode
   notes: Note[]
   onOpen: (note: Note) => void
-  /** minimises the panel; the toolbar's notes button brings it back */
-  onHide: () => void
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [wide, setWide] = useState(true)
@@ -84,15 +82,14 @@ export function NotesSplit({
     return () => observer.disconnect()
   }, [])
 
-  // The panel never gets narrower than the toolbar's notch it holds, nor squeezes the tasks out
+  // The panel keeps room for its title beside the top-right notch, and never squeezes the tasks out
   const limits = () => {
     const root = rootRef.current!
     const rect = root.getBoundingClientRect()
-    const notch = parseFloat(getComputedStyle(root).getPropertyValue('--notch-width')) || 300
     return {
       rect,
-      minWidth: notch + 16,
-      maxWidth: Math.max(notch + 16, rect.width - MIN_TASKS),
+      minWidth: MIN_WIDTH,
+      maxWidth: Math.max(MIN_WIDTH, rect.width - MIN_TASKS),
       maxHeight: Math.max(MIN_HEIGHT, rect.height - MIN_TASKS_HEIGHT),
     }
   }
@@ -166,9 +163,6 @@ export function NotesSplit({
             <h2>
               Notes {notes.length > 0 && <span>{notes.length}</span>}
             </h2>
-            <button aria-label="Hide notes" className="icon-button" onClick={onHide} title="Hide notes">
-              <Icon name={wide ? 'chevron-right' : 'chevron-down'} size={16} strokeWidth={2} />
-            </button>
           </div>
           {notes.length > 0 && (
             <label className="notes-search">
@@ -194,7 +188,7 @@ export function NotesSplit({
             ))}
           </div>
         ) : (
-          <p className="notes-empty">{q ? 'No matches.' : 'No notes yet. The note + below starts one.'}</p>
+          <p className="notes-empty">{q ? 'No matches.' : 'No notes yet. The note + above starts one.'}</p>
         )}
       </section>
     </div>

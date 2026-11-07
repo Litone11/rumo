@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MONTHS, WEEKDAYS } from '@rumo/core/dates'
-import { groupByDate, groupDeadlinesByDate, onCalendars } from '@rumo/core/tasks'
-import type { Task } from '@rumo/core/types'
+import { groupByDate, groupDeadlinesByDate, notesByDate, onCalendars } from '@rumo/core/tasks'
+import type { Note, Task } from '@rumo/core/types'
 import { Icon } from '../Icon'
 import { CalendarsMenu } from './CalendarsMenu'
 import { MonthScroller, monthAnchorId } from './MonthScroller'
@@ -22,18 +22,25 @@ const loadHidden = () => {
 
 export function CalendarView({
   tasks,
+  notes,
   today,
   selected,
   onSelect,
   onOpen,
+  onOpenNote,
+  onMenu,
   onCreate,
 }: {
   tasks: Task[]
+  notes: Note[]
   today: Date
   selected: Date
   onSelect: (date: Date) => void
   /** a task clicked on the calendar opens in the floating editor */
   onOpen: (task: Task, anchor: DOMRect) => void
+  onOpenNote: (note: Note) => void
+  /** a task was right-clicked */
+  onMenu: (task: Task, anchor: DOMRect) => void
   /** a double-click on a day (or a time, in the week) starts a task there */
   onCreate: (date: Date, anchor: DOMRect, time?: string) => void
 }) {
@@ -45,6 +52,7 @@ export function CalendarView({
   const visible = useMemo(() => onCalendars(tasks, hidden), [tasks, hidden])
   const tasksByDate = useMemo(() => groupByDate(visible), [visible])
   const deadlinesByDate = useMemo(() => groupDeadlinesByDate(visible), [visible])
+  const notesOnDay = useMemo(() => notesByDate(onCalendars(notes, hidden)), [notes, hidden])
 
   useEffect(() => {
     try {
@@ -97,7 +105,10 @@ export function CalendarView({
         <MonthScroller
           selected={selected}
           onCreate={onCreate}
+          notesByDate={notesOnDay}
+          onMenu={onMenu}
           onOpen={onOpen}
+          onOpenNote={onOpenNote}
           onSelect={onSelect}
           onVisibleMonth={syncMonth}
           deadlinesByDate={deadlinesByDate}
@@ -107,7 +118,10 @@ export function CalendarView({
       ) : (
         <WeekTimeline
           onCreate={onCreate}
+          notesByDate={notesOnDay}
+          onMenu={onMenu}
           onOpen={onOpen}
+          onOpenNote={onOpenNote}
           onSelect={onSelect}
           onVisibleDate={syncMonth}
           deadlinesByDate={deadlinesByDate}

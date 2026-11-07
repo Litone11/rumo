@@ -6,15 +6,24 @@ import { Icon } from '../Icon'
 import { MiniCalendar } from './MiniCalendar'
 import { usePlacement } from './usePlacement'
 
-/** The deadline popover: the day the task must be done by */
+/** The popover for picking a single day: a task's deadline, by default, or a note's date */
 export function DeadlinePicker({
   value,
   today,
+  label = 'Deadline',
+  icon = 'flag',
+  verb = 'Due',
+  removeLabel = 'Remove deadline',
   onChange,
   onClose,
 }: {
   value?: string
   today: Date
+  label?: string
+  icon?: 'flag' | 'calendar'
+  /** before the day typed, as in "Due Fri 6 Nov" */
+  verb?: string
+  removeLabel?: string
   onChange: (deadline?: string) => void
   onClose: () => void
 }) {
@@ -31,11 +40,11 @@ export function DeadlinePicker({
   const endOfWeek = addDays(today, 6 - weekdayIndex(today))
 
   return (
-    <div aria-label="Deadline" className="popover deadline-picker" ref={placement} role="dialog">
+    <div aria-label={label} className="popover deadline-picker" ref={placement} role="dialog">
       <label className="when-input">
-        <Icon name="flag" size={13} strokeWidth={2} />
+        <Icon name={icon} size={13} strokeWidth={2} />
         <input
-          aria-label="Type a deadline"
+          aria-label={`Type a ${label.toLowerCase()}`}
           autoFocus
           onChange={(event) => setTyped(event.target.value)}
           onKeyDown={(event) => {
@@ -52,8 +61,8 @@ export function DeadlinePicker({
       {typed.trim() && !typedDay && <p className="when-hint">Try “fri”, “in 2 weeks” or “15 nov”.</p>}
       {typedDay && (
         <button className="when-option is-on" onClick={() => pick(typedDay)} type="button">
-          <Icon name="flag" size={14} />
-          <span>Due {new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(fromKey(typedDay))}</span>
+          <Icon name={icon} size={14} />
+          <span>{verb} {new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(fromKey(typedDay))}</span>
           <kbd>↵</kbd>
         </button>
       )}
@@ -76,7 +85,7 @@ export function DeadlinePicker({
       {value && (
         <div className="when-footer">
           <button onClick={() => pick(undefined)} type="button">
-            Remove deadline
+            {removeLabel}
           </button>
         </div>
       )}

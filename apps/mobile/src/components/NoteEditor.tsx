@@ -57,11 +57,14 @@ export type NoteEditorHandle = {
 export function NoteEditor({
   initial,
   onChange,
+  onKind,
   handle,
 }: {
   initial: string
   /** the whole note as markdown, after every change */
   onChange: (markdown: string) => void
+  /** what the line being edited is, whenever it changes line or kind (for the format bar) */
+  onKind?: (type: BlockType) => void
   handle?: Ref<NoteEditorHandle>
 }) {
   const [blocks, setBlocks] = useState(() => parseBlocks(initial))
@@ -86,6 +89,16 @@ export function NoteEditor({
     field.focus()
     if (field.setSelection) field.setSelection(target.at, target.at)
     else field.setSelectionRange?.(target.at, target.at)
+  })
+
+  // tell the format bar what the line being edited is, as it changes
+  const lastKind = useRef<BlockType | null>(null)
+  useEffect(() => {
+    const kind = blocks.find((item) => item.id === current.current)?.type
+    if (kind && kind !== lastKind.current) {
+      lastKind.current = kind
+      onKind?.(kind)
+    }
   })
 
   const commit = (next: Block[]) => {
@@ -227,6 +240,8 @@ export function NoteEditor({
               onChangeText={(value) => onChangeText(item, value)}
               onFocus={() => {
                 current.current = item.id
+                lastKind.current = item.type
+                onKind?.(item.type)
               }}
               onKeyPress={(event) => onKeyPress(item, index, event)}
               onSelectionChange={(event) => carets.current.set(item.id, event.nativeEvent.selection.start)}

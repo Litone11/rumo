@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react'
 import { useLists } from '@rumo/core/ListsContext'
 import { addDays, MONTHS, toKey, weekdayIndex } from '@rumo/core/dates'
-import type { Task } from '@rumo/core/types'
+import type { Note, Task } from '@rumo/core/types'
 import { Icon } from '../Icon'
+import { NoteEvent } from './NoteEvent'
 
 const MAX_EVENTS = 3
 const MONTHS_BEFORE = 6
@@ -14,16 +15,20 @@ export function MonthScroller({
   today,
   tasksByDate,
   deadlinesByDate,
+  notesByDate,
   selected,
   onSelect,
   onCreate,
   onOpen,
+  onOpenNote,
+  onMenu,
   onVisibleMonth,
 }: {
   today: Date
   tasksByDate: Map<string, Task[]>
   /** tasks due that day, shown with a flag */
   deadlinesByDate: Map<string, Task[]>
+  notesByDate: Map<string, Note[]>
   /** the day new tasks go to; its number gets a ring */
   selected: Date
   onSelect: (date: Date) => void
@@ -31,6 +36,8 @@ export function MonthScroller({
   onCreate: (date: Date, anchor: DOMRect) => void
   /** opens the task; the rect is where it was clicked, so the editor grows from there */
   onOpen: (task: Task, anchor: DOMRect) => void
+  onOpenNote: (note: Note) => void
+  onMenu: (task: Task, anchor: DOMRect) => void
   onVisibleMonth: (month: Date) => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -84,7 +91,8 @@ export function MonthScroller({
             const isFirst = date.getDate() === 1
             const due = (deadlinesByDate.get(key) ?? []).map((task) => ({ task, due: true }))
             const items = [...due, ...(tasksByDate.get(key) ?? []).map((task) => ({ task, due: false }))]
-            const hidden = items.length - MAX_EVENTS
+            const notes = notesByDate.get(key) ?? []
+            const hidden = items.length + notes.length - MAX_EVENTS
 
             return (
               <div
@@ -112,6 +120,11 @@ export function MonthScroller({
                     <button
                       className={`day-event${due ? ' is-deadline' : ''}`}
                       key={`${task.id}${due ? '-due' : ''}`}
+                      onContextMenu={(event) => {
+                        event.preventDefault()
+                        event.stopPropagation()
+                        onMenu(task, event.currentTarget.getBoundingClientRect())
+                      }}
                       onClick={(event) => {
                         event.stopPropagation()
                         onOpen(task, event.currentTarget.getBoundingClientRect())
@@ -122,6 +135,9 @@ export function MonthScroller({
                       {due ? <Icon name="flag" size={11} strokeWidth={2.2} /> : <i aria-hidden="true" />}
                       <span>{task.title}</span>
                     </button>
+                  ))}
+                  {notes.slice(0, Math.max(0, MAX_EVENTS - items.length)).map((note) => (
+                    <NoteEvent key={note.id} note={note} onOpen={onOpenNote} />
                   ))}
                   {hidden > 0 && <span className="day-more">+{hidden}</span>}
                 </div>

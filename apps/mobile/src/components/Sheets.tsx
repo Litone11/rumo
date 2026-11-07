@@ -1,14 +1,16 @@
 import { addDays, MONTHS, toKey, WEEKDAYS, weekdayIndex } from '@rumo/core/dates'
-import { areaColor } from '@rumo/core/lists'
+import { areaColor, PROJECT_COLORS } from '@rumo/core/lists'
 import { parseWhen } from '@rumo/core/parseWhen'
 import { progressOf, search, SOMEDAY } from '@rumo/core/tasks'
-import type { Repeat, Task, View as ListView } from '@rumo/core/types'
+import type { Note, Repeat, Task, View as ListView } from '@rumo/core/types'
 import { useState, type ReactNode } from 'react'
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import * as Haptics from 'expo-haptics'
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Library } from '../library'
 import { colors, radius, tint } from '../theme'
 import { BuiltInIcon, type BuiltIn } from './BuiltInIcon'
+import { EmojiPicker } from './EmojiPicker'
 import { Glass } from './Glass'
 import { Icon, type IconName } from './Icons'
 import { ListIcon } from './ListIcon'
@@ -33,7 +35,7 @@ function Sheet({
   const insets = useSafeAreaInsets()
   return (
     <Modal animationType="fade" onRequestClose={onClose} transparent visible>
-      <View style={[styles.backdrop, top ? { justifyContent: 'flex-start', paddingTop: insets.top + 8 } : null]}>
+      <KeyboardAvoidingView behavior="padding" style={[styles.backdrop, top ? { justifyContent: 'flex-start', paddingTop: insets.top + 8 } : null]}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={StyleSheet.absoluteFill} />
         <Glass style={styles.sheet}>
           <View aria-label={title} role="dialog" style={styles.sheetBody}>
@@ -53,7 +55,7 @@ function Sheet({
             {children}
           </View>
         </Glass>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   )
 }
@@ -424,10 +426,73 @@ export function NewListSheet({ onPick, onClose }: { onPick: (kind: 'project' | '
   )
 }
 
+/**
+ * A project's or area's emoji and colour. Each pick is saved as it's made and
+ * the sheet stays open, so both can be chosen and seen together.
+ */
+export function ListLookSheet({
+  kind,
+  title,
+  color,
+  emoji,
+  progress,
+  onChange,
+  onClose,
+}: {
+  kind: 'project' | 'area'
+  title: string
+  color: string
+  emoji?: string
+  progress?: number
+  onChange: (look: { color: string; emoji: string | undefined }) => void
+  onClose: () => void
+}) {
+  const pick = (look: { color: string; emoji: string | undefined }) => {
+    Haptics.selectionAsync()
+    onChange(look)
+  }
+  return (
+    <Sheet
+      header={
+        <View style={styles.lookHead}>
+          <ListIcon color={tint(color)} emoji={emoji} kind={kind} progress={progress} size={30} />
+          <Text numberOfLines={1} role="heading" style={styles.lookTitle}>
+            {title}
+          </Text>
+        </View>
+      }
+      onClose={onClose}
+      title="Icon & Colour"
+    >
+      <View aria-label="Colour" role="radiogroup" style={styles.swatches}>
+        {PROJECT_COLORS.map((swatch) => (
+          <Pressable
+            accessibilityLabel={`Colour ${swatch}`}
+            accessibilityState={{ checked: swatch === color }}
+            key={swatch}
+            onPress={() => pick({ color: swatch, emoji })}
+            role="radio"
+            style={({ pressed }) => [styles.swatchCell, pressed && styles.pressed]}
+          >
+            <View style={[styles.swatchRing, swatch === color && { borderColor: tint(swatch) }]}>
+              <View style={[styles.swatch, { backgroundColor: tint(swatch) }]} />
+            </View>
+          </Pressable>
+        ))}
+      </View>
+
+      <EmojiPicker
+        none={<ListIcon color={tint(color)} kind={kind} progress={progress} size={26} />}
+        onPick={(choice) => pick({ color, emoji: choice })}
+        value={emoji}
+      />
+    </Sheet>
+  )
+}
+
 const BUILT_INS: { view: BuiltIn; label: string }[] = [
   { view: 'inbox', label: 'Inbox' },
   { view: 'today', label: 'Today' },
-  { view: 'upcoming', label: 'Upcoming' },
   { view: 'calendar', label: 'Calendar' },
   { view: 'anytime', label: 'Anytime' },
   { view: 'someday', label: 'Someday' },
@@ -444,23 +509,25 @@ export const rememberList = (view: ListView) => {
   recent.length = Math.min(recent.length, 5)
 }
 
-/** Things' Quick Find: switch lists or find a to-do by typing */
+/** Things' Quick Find: search lists, to-dos, and notes */
 export function QuickFind({
   library,
   current,
   onOpenList,
   onOpenTask,
+  onOpenNote,
   onClose,
 }: {
   library: Library
   current?: ListView
   onOpenList: (view: ListView) => void
   onOpenTask: (task: Task) => void
+  onOpenNote: (note: Note) => void
   onClose: () => void
 }) {
   const [query, setQuery] = useState('')
   const q = query.trim().toLowerCase()
-  const { projects, areas, projectById, areaById, tasks } = library
+  const { projects, areas, projectById, areaById, tasks, notes } = library
 
   const listRow = (view: ListView) => {
     const builtIn = BUILT_INS.find((item) => item.view === view)
@@ -494,6 +561,9 @@ export function QuickFind({
       ]
     : recent
   const found = q ? search(tasks, query).slice(0, 20) : []
+  const foundNotes = q
+    ? notes.filter((note) => `${note.title}\n${note.body}`.toLowerCase().includes(q)).slice(0, 20)
+    : []
 
   return (
     <Sheet
@@ -536,8 +606,21 @@ export function QuickFind({
             ))}
           </>
         )}
-        {lists.length === 0 && found.length === 0 && (
-          <Text style={styles.empty}>{q ? 'No matches.' : 'Quickly switch lists or find to-dos.'}</Text>
+        {foundNotes.length > 0 && (
+          <>
+            <Text style={styles.section}>Notes</Text>
+            {foundNotes.map((note) => (
+              <Row
+                icon={<Icon color={colors.muted} name="notes" size={22} />}
+                key={note.id}
+                label={note.title.trim() || 'Untitled'}
+                onPress={() => onOpenNote(note)}
+              />
+            ))}
+          </>
+        )}
+        {lists.length === 0 && found.length === 0 && foundNotes.length === 0 && (
+          <Text style={styles.empty}>{q ? 'No matches.' : 'Find lists, to-dos, and notes.'}</Text>
         )}
       </ScrollView>
     </Sheet>
@@ -569,6 +652,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.control,
   },
   scroll: { flexGrow: 0 },
+  lookHead: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6 },
+  lookTitle: { flexShrink: 1, color: colors.textStrong, fontSize: 18, fontWeight: '700' },
+  swatches: { flexDirection: 'row', paddingBottom: 8 },
+  // a whole column to tap, though the colour itself is smaller
+  swatchCell: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 46 },
+  swatchRing: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  swatch: { width: 26, height: 26, borderRadius: 13 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 50, paddingHorizontal: 12, borderRadius: radius.md },
   nested: { paddingLeft: 40 },
   pressed: { opacity: 0.6 },

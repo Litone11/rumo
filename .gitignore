@@ -9,3 +9,6 @@ firestore-debug.log
 
 # packaged desktop builds (electron-builder)
 release
+
+# Expo local state
+.expo

@@ -1,4 +1,4 @@
-import type { Task } from './types'
+import type { Note, Task } from './types'
 import { addDays, toKey } from './dates'
 import { calendarOf } from './lists'
 
@@ -13,6 +13,16 @@ import { calendarOf } from './lists'
  */
 
 export const SOMEDAY = 'someday'
+
+/** To-dos as plain text, for the share sheet: title, notes, then the steps ticked or not */
+export const shareText = (items: Pick<Task, 'title' | 'notes' | 'checklist'>[]) =>
+  items
+    .map((task) =>
+      [task.title, task.notes, ...(task.checklist ?? []).map((step) => `${step.done ? '☑' : '☐'} ${step.title}`)]
+        .filter(Boolean)
+        .join('\n'),
+    )
+    .join('\n\n')
 
 export const isDate = (when?: string): when is string => Boolean(when) && when !== SOMEDAY
 
@@ -33,11 +43,7 @@ const openFirst = (a: Task, b: Task) => Number(a.completed) - Number(b.completed
 export const isInbox = (task: Task) => open(task) && !task.when && !task.projectId && !task.areaId
 
 export const isToday = (task: Task, todayKey: string) => {
-  if (!alive(task)) return false
-  // done today: stays visible (crossed out) until the day ends
-  if (task.completed) {
-    return task.completedAt?.slice(0, 10) === todayKey && (isDate(task.when) || Boolean(task.deadline))
-  }
+  if (!open(task)) return false
   return (isDate(task.when) && task.when <= todayKey) || (Boolean(task.deadline) && task.deadline! <= todayKey)
 }
 
@@ -53,8 +59,25 @@ export const isAnytime = (task: Task, todayKey: string) =>
 
 export const selectInbox = (tasks: Task[]) => tasks.filter(isInbox).sort(byOrder)
 
-export const selectToday = (tasks: Task[], todayKey: string) =>
-  tasks.filter((task) => isToday(task, todayKey)).sort((a, b) => openFirst(a, b) || byOrder(a, b))
+export const selectToday = (tasks: Task[], todayKey: string) => tasks.filter((task) => isToday(task, todayKey)).sort(byOrder)
+
+/**
+ * What's been finished in a list, newest first, for the toggle at the end of
+ * its page: a project's or an area's, the Inbox's, and in Today what was done
+ * today. Other pages have none, as the Logbook has it all.
+ */
+export const selectCompleted = (tasks: Task[], view: string, todayKey: string) => {
+  const inPage = (task: Task) => {
+    if (view === 'inbox') return !task.when && !task.projectId && !task.areaId
+    if (view === 'today') return task.completedAt?.slice(0, 10) === todayKey && (isDate(task.when) || Boolean(task.deadline))
+    if (view.startsWith('project:')) return task.projectId === view.slice(8)
+    if (view.startsWith('area:')) return task.areaId === view.slice(5) && !task.projectId
+    return false
+  }
+  return tasks
+    .filter((task) => alive(task) && task.completed && inPage(task))
+    .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
+}
 
 export const selectSomeday = (tasks: Task[]) => tasks.filter(isSomeday).sort(byOrder)
 
@@ -79,7 +102,7 @@ export type UpcomingSection =
  * Upcoming's sections: tomorrow and the days after it one by one (shown even
  * when empty), the next months each on their own, and later dates by year.
  */
-export const selectUpcoming = (tasks: Task[], today: Date): UpcomingSection[] => {
+export const selectUpcoming = (tasks: Task[], today: Date, otherDates: string[] = []): UpcomingSection[] => {
   const todayKey = toKey(today)
   const upcoming = tasks.filter((task) => isUpcoming(task, todayKey)).sort(byWhenAndTime)
 
@@ -112,7 +135,12 @@ export const selectUpcoming = (tasks: Task[], today: Date): UpcomingSection[] =>
     const year = Number(task.when!.slice(0, 4))
     years.set(year, [...(years.get(year) ?? []), task])
   }
-  for (const [year, items] of years) sections.push({ kind: 'year', id: `year:${year}`, year, tasks: items })
+  // a later year can be there for what isn't a to-do (a note's day)
+  for (const date of otherDates) {
+    const year = Number(date.slice(0, 4))
+    if (date >= after && !years.has(year)) years.set(year, [])
+  }
+  for (const [year, items] of [...years].sort(([a], [b]) => a - b)) sections.push({ kind: 'year', id: `year:${year}`, year, tasks: items })
 
   return sections
 }
@@ -142,8 +170,8 @@ export const progressOf = (tasks: Task[], projectId: string) => {
 }
 
 /** Tasks on the calendars that aren't hidden */
-export const onCalendars = (tasks: Task[], hidden: Set<string>) =>
-  tasks.filter((task) => !hidden.has(calendarOf(task)))
+export const onCalendars = <T extends Pick<Task, 'projectId'>>(items: T[], hidden: Set<string>) =>
+  items.filter((item) => !hidden.has(calendarOf(item)))
 
 export const search = (tasks: Task[], query: string) => {
   const q = query.trim().toLowerCase()
@@ -167,6 +195,29 @@ export const groupByDate = (tasks: Task[]) => {
     map.set(task.when, [...(map.get(task.when) ?? []), task])
   }
   for (const list of map.values()) list.sort(byWhenAndTime)
+  return map
+}
+
+/** Notes with a day, keyed by it. A note has nothing to finish, so unlike a to-do it stays on its own day */
+export const notesByDate = (notes: Note[]) => {
+  const map = new Map<string, Note[]>()
+  for (const note of notes) if (note.when) map.set(note.when, [...(map.get(note.when) ?? []), note])
+  return map
+}
+
+/** The days to come that have notes, so Upcoming has a section for each even with no to-dos */
+export const noteDates = (notes: Note[], todayKey: string) =>
+  [...new Set(notes.flatMap((note) => (note.when && note.when > todayKey ? [note.when] : [])))].sort()
+
+/** The notes in each of Upcoming's sections, by its id: a day, a month or a year */
+export const notesInUpcoming = (notes: Note[], sections: UpcomingSection[], todayKey: string) => {
+  const ids = new Set(sections.map((section) => section.id))
+  const map = new Map<string, Note[]>()
+  const dated = notes.filter((note) => note.when && note.when > todayKey).sort((a, b) => a.when!.localeCompare(b.when!))
+  for (const note of dated) {
+    const id = [note.when!, `month:${note.when!.slice(0, 7)}`, `year:${note.when!.slice(0, 4)}`].find((candidate) => ids.has(candidate))
+    if (id) map.set(id, [...(map.get(id) ?? []), note])
+  }
   return map
 }
 

@@ -95,6 +95,8 @@ export type Note = {
   body: string
   projectId?: string
   areaId?: string
+  /** the day it's for, yyyy-mm-dd: it shows in Today, Upcoming and the Calendar on that day */
+  when?: string
   createdAt: string
   updatedAt: string
 }

@@ -1,15 +1,18 @@
 import { notePreview, parseInline } from '@rumo/core/notes'
 import type { Note, View as ListView } from '@rumo/core/types'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { FlatList, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import type { Library } from '../library'
 import { colors, radius } from '../theme'
 import { Icon } from './Icons'
 import { NavBar } from './NavBar'
 import { RoundButton } from './RoundButton'
-import { Text, TextInput, type TextField } from './Text'
+import { QuickFind } from './Sheets'
+import { Text } from './Text'
 
 const dayName = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
+const PULL_TO_SEARCH = 70
 
 const edited = (iso: string | undefined) => {
   if (!iso) return ''
@@ -35,31 +38,29 @@ const preview = (note: Note) => {
  * to-dos to get here, right to go back. A tap opens a note full screen.
  */
 export function NotesPage({
+  current,
+  library,
   listTitle,
   notes,
   onBack,
+  onNavigate,
   onShowTasks,
   onOpen,
   onNewNote,
-  onNewTask,
-  onNavigate,
 }: {
+  current: ListView
+  library: Library
   /** the project's or area's name (or Inbox), above "Notes" */
   listTitle: string
   notes: Note[]
   onBack: () => void
+  onNavigate: (view: ListView) => void
   onShowTasks: () => void
   onOpen: (note: Note) => void
   onNewNote: () => void
-  onNewTask: () => void
-  onNavigate: (view: ListView) => void
 }) {
   const insets = useSafeAreaInsets()
-  const [query, setQuery] = useState('')
-  const search = useRef<TextField>(null)
-
-  const q = query.trim().toLowerCase()
-  const shown = q ? notes.filter((note) => `${note.title}\n${note.body}`.toLowerCase().includes(q)) : notes
+  const [finding, setFinding] = useState(false)
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -74,7 +75,7 @@ export function NotesPage({
 
       <FlatList
         ListEmptyComponent={
-          <Text style={styles.empty}>{q ? 'No matches.' : 'No notes yet. The note + below starts one.'}</Text>
+          <Text style={styles.empty}>No notes yet. The note + below starts one.</Text>
         }
         ListHeaderComponent={
           <View style={styles.header}>
@@ -84,28 +85,22 @@ export function NotesPage({
             <Text role="heading" style={styles.title}>
               Notes {notes.length > 0 && <Text style={styles.count}>{notes.length}</Text>}
             </Text>
-            {notes.length > 0 && (
-              <View style={styles.search}>
-                <Icon color={colors.muted} name="search" size={17} />
-                <TextInput
-                  accessibilityLabel="Search notes"
-                  onChangeText={setQuery}
-                  placeholder="Search notes"
-                  placeholderTextColor={colors.faint}
-                  ref={search}
-                  returnKeyType="search"
-                  style={styles.searchInput}
-                  value={query}
-                />
-              </View>
-            )}
           </View>
         }
         contentContainerStyle={styles.content}
-        data={shown}
+        data={notes}
+        alwaysBounceVertical
+        bounces
         keyExtractor={(note) => note.id}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
+        onScroll={(event) => {
+          if (event.nativeEvent.contentOffset.y < -PULL_TO_SEARCH) setFinding(true)
+        }}
+        onScrollEndDrag={(event) => {
+          if (event.nativeEvent.contentOffset.y < -PULL_TO_SEARCH) setFinding(true)
+        }}
+        scrollEventThrottle={16}
         renderItem={({ item }) => (
           <Pressable onPress={() => onOpen(item)} role="button" style={({ pressed }) => [styles.note, pressed && styles.pressed]}>
             <Text numberOfLines={1} style={styles.noteTitle}>
@@ -121,15 +116,27 @@ export function NotesPage({
         )}
       />
 
-      <NavBar
-        actions={[
-          { label: 'New To-Do', icon: 'plus', onPress: onNewTask },
-          { label: 'New Note', icon: 'note-plus', onPress: onNewNote },
-          { label: 'Calendar', icon: 'calendar', onPress: () => onNavigate('calendar') },
-          { label: 'Upcoming', icon: 'upcoming', onPress: () => onNavigate('upcoming') },
-          { label: 'Search Notes', icon: 'search', onPress: () => search.current?.focus() },
-        ]}
-      />
+      <NavBar alignRight actions={[{ label: 'New Note', icon: 'note-plus', onPress: onNewNote }]} />
+      {finding && (
+        <QuickFind
+          current={current}
+          library={library}
+          onClose={() => setFinding(false)}
+          onOpenList={(view) => {
+            setFinding(false)
+            if (view !== current) onNavigate(view)
+          }}
+          onOpenTask={(task) => {
+            setFinding(false)
+            const target: ListView = task.projectId ? `project:${task.projectId}` : task.areaId ? `area:${task.areaId}` : 'inbox'
+            if (target !== current) onNavigate(target)
+          }}
+          onOpenNote={(note) => {
+            setFinding(false)
+            onOpen(note)
+          }}
+        />
+      )}
     </View>
   )
 }
@@ -143,17 +150,6 @@ const styles = StyleSheet.create({
   list: { color: colors.muted, fontSize: 16, fontWeight: '600' },
   title: { color: colors.textStrong, fontSize: 34, fontWeight: '700', letterSpacing: -0.5 },
   count: { color: colors.faint, fontSize: 20, fontWeight: '600' },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    height: 42,
-    marginTop: 14,
-    paddingHorizontal: 14,
-    backgroundColor: colors.wash,
-    borderRadius: radius.md,
-  },
-  searchInput: { flex: 1, padding: 0, color: colors.text, fontSize: 17, outlineWidth: 0 },
   note: {
     gap: 4,
     marginHorizontal: 16,

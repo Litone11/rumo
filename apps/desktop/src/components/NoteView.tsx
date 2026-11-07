@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { formatRelative } from '@rumo/core/dates'
 import type { Note } from '@rumo/core/types'
 import { Icon } from './Icon'
 import { AutoTextarea, NoteEditor, type NoteEditorHandle } from './NoteEditor'
+import { DeadlinePicker } from './pickers/DeadlinePicker'
 import { actionsNotchStyle } from './WindowControls'
 
 const SAVE_DELAY = 400
@@ -14,18 +16,25 @@ const SAVE_DELAY = 400
 export function NoteView({
   note,
   listName,
+  today,
   onBack,
+  onNewNote,
   onSave,
   onDelete,
 }: {
   note: Note
   /** the project or area it belongs to, for the way back */
   listName: string
+  today: Date
   onBack: () => void
-  onSave: (fields: Partial<Pick<Note, 'title' | 'body'>>) => void
+  onNewNote: () => void
+  onSave: (fields: Partial<Pick<Note, 'title' | 'body' | 'when'>>) => void
   onDelete: () => void
 }) {
   const [title, setTitle] = useState(note.title)
+  const [when, setWhen] = useState(note.when)
+  const [pickingDate, setPickingDate] = useState(false)
+  const dateRef = useRef<HTMLDivElement>(null)
   const editor = useRef<NoteEditorHandle>(null)
   const titleRef = useRef<HTMLTextAreaElement>(null)
   const pending = useRef<Partial<Pick<Note, 'title' | 'body'>>>({})
@@ -55,6 +64,15 @@ export function NoteView({
     }
   }, [])
 
+  useEffect(() => {
+    if (!pickingDate) return
+    const close = (event: MouseEvent) => {
+      if (!dateRef.current?.contains(event.target as Node)) setPickingDate(false)
+    }
+    window.addEventListener('mousedown', close)
+    return () => window.removeEventListener('mousedown', close)
+  }, [pickingDate])
+
   // a new, empty note starts with the caret in its title
   useEffect(() => {
     if (!note.title && !note.body) titleRef.current?.focus()
@@ -81,7 +99,7 @@ export function NoteView({
 
   const api = window.electronAPI
   const canShare = api?.platform === 'darwin'
-  const actions = 1 + (api ? 1 : 0) + (canShare ? 1 : 0)
+  const actions = 2 + (api ? 1 : 0) + (canShare ? 1 : 0)
 
   return (
     <>
@@ -108,6 +126,28 @@ export function NoteView({
           />
         </header>
 
+        <div className="note-date" ref={dateRef}>
+          <button aria-expanded={pickingDate} className={when ? 'is-set' : ''} onClick={() => setPickingDate(!pickingDate)} type="button">
+            <Icon name="calendar" size={14} />
+            {when ? formatRelative(when, today) : 'Add date'}
+          </button>
+          {pickingDate && (
+            <DeadlinePicker
+              icon="calendar"
+              label="Date"
+              onChange={(day) => {
+                setWhen(day)
+                save.current({ when: day })
+              }}
+              onClose={() => setPickingDate(false)}
+              removeLabel="Remove date"
+              today={today}
+              value={when}
+              verb="On"
+            />
+          )}
+        </div>
+
         <NoteEditor
           handle={editor}
           initial={note.body}
@@ -119,7 +159,10 @@ export function NoteView({
       </div>
     </main>
 
-    <div aria-label="Note actions" className="note-actions" role="toolbar">
+    <div aria-label="Note actions" className="top-actions" role="toolbar">
+      <button aria-label="New note" onClick={onNewNote} title="New note">
+        <Icon name="note-plus" size={19} />
+      </button>
       {canShare && (
         <button aria-label="Share" onClick={() => api.shareNote(title, asMarkdown())} title="Share as .md">
           <Icon name="share" size={19} />

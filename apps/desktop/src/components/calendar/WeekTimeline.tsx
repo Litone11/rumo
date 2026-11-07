@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useLists } from '@rumo/core/ListsContext'
 import { addDays, isSameDay, MONTHS, toKey, WEEKDAYS, weekdayIndex } from '@rumo/core/dates'
-import type { Task } from '@rumo/core/types'
+import type { Note, Task } from '@rumo/core/types'
 import { Icon } from '../Icon'
+import { NoteEvent } from './NoteEvent'
 
 const HOUR_HEIGHT = 56
 const DAYS_BEFORE = 7
@@ -24,20 +25,26 @@ export function WeekTimeline({
   today,
   tasksByDate,
   deadlinesByDate,
+  notesByDate,
   onSelect,
   onCreate,
   onOpen,
+  onOpenNote,
+  onMenu,
   onVisibleDate,
 }: {
   today: Date
   tasksByDate: Map<string, Task[]>
   /** tasks due that day, shown with a flag */
   deadlinesByDate: Map<string, Task[]>
+  notesByDate: Map<string, Note[]>
   onSelect: (date: Date) => void
   /** double-clicking a spot starts a task on that day, at that time */
   onCreate: (date: Date, anchor: DOMRect, time?: string) => void
   /** opens the task; the rect is where it was clicked, so the editor grows from there */
   onOpen: (task: Task, anchor: DOMRect) => void
+  onOpenNote: (note: Note) => void
+  onMenu: (task: Task, anchor: DOMRect) => void
   onVisibleDate: (date: Date) => void
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -132,6 +139,11 @@ export function WeekTimeline({
                   <button
                     className="timeline-event"
                     key={task.id}
+                    onContextMenu={(event) => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      onMenu(task, event.currentTarget.getBoundingClientRect())
+                    }}
                     onClick={(event) => {
                       event.stopPropagation()
                       onOpen(task, event.currentTarget.getBoundingClientRect())
@@ -178,7 +190,8 @@ export function WeekTimeline({
               ...(deadlinesByDate.get(key) ?? []).map((task) => ({ task, due: true })),
               ...(tasksByDate.get(key) ?? []).filter((task) => !task.time).map((task) => ({ task, due: false })),
             ]
-            const hidden = untimed.length - MAX_ANYTIME
+            const notes = notesByDate.get(key) ?? []
+            const hidden = untimed.length + notes.length - MAX_ANYTIME
 
             return (
               <div className="week-head" key={key}>
@@ -201,6 +214,9 @@ export function WeekTimeline({
                     {due ? <Icon name="flag" size={11} strokeWidth={2.2} /> : <i aria-hidden="true" />}
                     <span>{task.title}</span>
                   </button>
+                ))}
+                {notes.slice(0, Math.max(0, MAX_ANYTIME - untimed.length)).map((note) => (
+                  <NoteEvent key={note.id} note={note} onOpen={onOpenNote} />
                 ))}
                 {hidden > 0 && <span className="day-more">+{hidden}</span>}
               </div>

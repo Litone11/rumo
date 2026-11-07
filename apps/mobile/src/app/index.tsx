@@ -5,7 +5,7 @@ import { NewListSheet, QuickFind } from '../components/Sheets'
 import { SidebarPage } from '../components/SidebarPage'
 import { useShared } from '../library'
 import { createList } from '../lists'
-import { openList } from '../navigation'
+import { openList, openNote } from '../navigation'
 import { useSession } from '../session'
 
 // the app opens on Today, with the lists underneath to go back to, once per launch
@@ -62,6 +62,10 @@ export default function ListsScreen() {
           onOpenTask={(task) => {
             setFinding(false)
             openList(task.projectId ? `project:${task.projectId}` : task.areaId ? `area:${task.areaId}` : 'inbox')
+          }}
+          onOpenNote={(note) => {
+            setFinding(false)
+            openNote(note.id)
           }}
         />
       )}

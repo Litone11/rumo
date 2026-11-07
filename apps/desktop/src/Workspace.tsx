@@ -2,6 +2,7 @@ import { signOut, type User } from 'firebase/auth'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BuiltInIcon } from './components/BuiltInIcon'
 import { CalendarView } from './components/calendar/CalendarView'
+import { DatedNotes } from './components/DatedNotes'
 import { FloatingEditor, type Anchor } from './components/calendar/FloatingEditor'
 import { Icon } from './components/Icon'
 import { ListEditor, type ListEditing } from './components/ListEditor'
@@ -11,9 +12,10 @@ import { NotesSplit } from './components/NotesSplit'
 import { notesOf } from '@rumo/core/notes'
 import { Sidebar } from './components/Sidebar'
 import { NEW_HEADING, TaskListView, type DropTarget, type TaskSection } from './components/TaskListView'
-import { TaskEditor, type TaskDefaults } from './components/TaskEditor'
+import { draftOf, TaskEditor, type EditorFocus, type TaskDefaults } from './components/TaskEditor'
+import { showNativeMenu } from './components/nativeMenu'
 import { notchStyle, Toolbar, type ToolbarAction } from './components/Toolbar'
-import { leftNotchStyle } from './components/WindowControls'
+import { actionsNotchStyle, leftNotchStyle } from './components/WindowControls'
 import { ListsContext } from '@rumo/core/ListsContext'
 import { useLibrary } from '@rumo/core/useLibrary'
 import { useToday } from '@rumo/core/useToday'
@@ -28,6 +30,7 @@ import {
   search,
   selectAnytime,
   selectArea,
+  selectCompleted,
   selectInbox,
   selectLogbook,
   selectProject,
@@ -35,6 +38,10 @@ import {
   selectToday,
   selectTrash,
   selectUpcoming,
+  noteDates,
+  notesByDate,
+  notesInUpcoming,
+  shareText,
   SOMEDAY,
 } from '@rumo/core/tasks'
 import type { Task, View } from '@rumo/core/types'
@@ -70,7 +77,7 @@ const weekdayName =new Intl.DateTimeFormat('en-GB', { weekday: 'long' })
 const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long' })
 
 /** A task open in place: an existing one, or a new one with its starting list and date */
-type Editing = { taskId?: string; defaults: TaskDefaults; focus?: 'when'; anchor?: Anchor; key: number }
+type Editing = { taskId?: string; defaults: TaskDefaults; focus?: EditorFocus; anchor?: Anchor; key: number }
 
 export default function Workspace({ user }: { user: User }) {
   const uid = user.uid
@@ -82,6 +89,8 @@ export default function Workspace({ user }: { user: User }) {
   const [view, setView] = useState<View>('today')
   const [selectedDate, setSelectedDate] = useState(today)
   const [taskEdit, setTaskEdit] = useState<Editing | null>(null)
+  // the task whose right-click menu is showing
+  const [menuTaskId, setMenuTaskId] = useState<string | null>(null)
   const [editing, setEditing] = useState<ListEditing | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -115,7 +124,7 @@ export default function Workspace({ user }: { user: User }) {
   }
   // the + opens a new task centred in the calendar; clicked tasks and days pass an anchor instead
   const newTask = () => setTaskEdit({ defaults: taskDefaults(), key: Date.now() })
-  const openTask = (task: Task, focus?: 'when', anchor?: Anchor) =>
+  const openTask = (task: Task, focus?: EditorFocus, anchor?: Anchor) =>
     setTaskEdit({ taskId: task.id, defaults: {}, focus, anchor, key: Date.now() })
   const editingTask = taskEdit?.taskId ? tasks.find((task) => task.id === taskEdit.taskId) : undefined
 
@@ -191,6 +200,7 @@ export default function Workspace({ user }: { user: User }) {
         startWith={taskEdit.focus}
         task={task}
         today={today}
+        view={view}
       />
     )
 
@@ -210,6 +220,9 @@ export default function Workspace({ user }: { user: User }) {
     onToggle: (task: Task) => db.toggleTask(uid, task, today),
     onOpen: openTask,
     onTrash: (task: Task) => db.trashTask(uid, task.id),
+    onMenu: (task: Task) => taskMenu(task),
+    menuTaskId,
+    completed: searchOpen ? [] : selectCompleted(tasks, view, todayKey),
     editingId: editingTask?.id,
     newIn,
     renderEditor,
@@ -242,8 +255,10 @@ export default function Workspace({ user }: { user: User }) {
     const others = section.tasks.filter((item) => item.id !== task.id)
     const order = orderBetween(others[target.index - 1]?.order, others[target.index]?.order)
     // dropping onto one of Upcoming's days reschedules the task; months and years only reorder
+    // in one write, so the list only ever sees it in its new place
     if (view === 'upcoming' && section.variant === 'day' && task.when !== section.id) {
-      db.updateTask(uid, task.id, { ...task, when: section.id })
+      db.updateTask(uid, task.id, { ...task, when: section.id }, order)
+      return
     }
     db.moveTask(uid, task.id, {
       order,
@@ -261,6 +276,7 @@ export default function Workspace({ user }: { user: User }) {
       : view === 'inbox'
         ? {}
         : null
+  const openNote = (item: { id: string }) => navigate(`note:${item.id}`)
   const listNotes = notesList
     ? notesOf(library.notes, notesList, { project: (id) => projectById.has(id), area: (id) => areaById.has(id) })
     : []
@@ -318,6 +334,60 @@ export default function Workspace({ user }: { user: User }) {
     if (!editing.project.completedAt) navigate('logbook')
   }
 
+  /** A to-do becomes a project of the same name, its steps its first to-dos, as in Things */
+  const convertToProject = (task: Task) => {
+    const areaId = task.areaId ?? (task.projectId ? projectById.get(task.projectId)?.areaId : undefined)
+    const projectId = db.addProject(uid, { title: task.title, notes: task.notes, color: nextColor(usedColors), areaId })
+    ;(task.checklist ?? []).forEach((step, index) => db.addTask(uid, { title: step.title, projectId }, Date.now() + index))
+    db.trashTask(uid, task.id)
+    navigate(`project:${projectId}`)
+  }
+
+  /** The native menu on a right-clicked to-do; in the calendar, what it opens grows out of where it sits */
+  const taskMenu = async (task: Task, anchor?: Anchor) => {
+    const open = (focus?: EditorFocus) => () => openTask(task, focus, anchor)
+    const project = task.projectId ? projectById.get(task.projectId) : undefined
+    const area = task.areaId ? areaById.get(task.areaId) : undefined
+    const listView = project ? (`project:${project.id}` as const) : area ? (`area:${area.id}` as const) : undefined
+    const listKind = project ? 'Project' : 'Area'
+    const api = window.electronAPI
+
+    setMenuTaskId(task.id)
+    await showNativeMenu(
+      task.deletedAt
+        ? [[{ label: 'Put Back', run: () => restore(task) }]]
+        : [
+            [
+              { label: 'When…', run: open('when') },
+              { label: 'Move…', run: open('list') },
+              { label: 'Deadline…', run: open('deadline') },
+            ],
+            [{ label: task.completed ? 'Mark as Open' : 'Mark as Completed', run: () => db.toggleTask(uid, task, today) }],
+            [
+              { label: 'Repeat…', run: open('repeat') },
+              { label: 'Open', run: open() },
+              // the copy lands just after the original
+              { label: 'Duplicate To-Do', run: () => db.addTask(uid, draftOf(task, {}), task.order + 0.5) },
+              { label: 'Convert to Project…', run: () => convertToProject(task) },
+              { label: 'Delete To-Do', run: () => db.trashTask(uid, task.id) },
+            ],
+            listView
+              ? [
+                  {
+                    label: `Remove From ${listKind}`,
+                    run: () => db.updateTask(uid, task.id, { ...draftOf(task, {}), projectId: undefined, headingId: undefined, areaId: undefined }),
+                  },
+                ]
+              : [],
+            [
+              ...(listView && listView !== view ? [{ label: `Show in ${listKind}`, run: () => navigate(listView) }] : []),
+              ...(api?.platform === 'darwin' ? [{ label: 'Share…', run: () => api.shareText(shareText([task])) }] : []),
+            ],
+          ],
+    )
+    setMenuTaskId(null)
+  }
+
   const restore = (task: Task) => {
     const listExists = task.projectId
       ? projectById.has(task.projectId)
@@ -331,22 +401,16 @@ export default function Workspace({ user }: { user: User }) {
 
   const toolbarActions: ToolbarAction[] = [
     { label: 'New task', icon: 'plus', onClick: newTask, shortcut: '⌘N' },
-    ...(!searchOpen && (notesList || note)
-      ? [{ label: 'New note', icon: 'note-plus' as const, onClick: () => newNote(note ? homeOf(note).list : notesList!) }]
-      : []),
     ...(project && !searchOpen
       ? [{ label: 'New heading', icon: 'heading' as const, onClick: () => db.addHeading(uid, project.id, NEW_HEADING) }]
       : []),
     ...(area && !searchOpen
       ? [{ label: 'New project', icon: 'project' as const, onClick: () => newProject(area.id) }]
       : []),
-    { label: 'Calendar', icon: 'calendar', onClick: () => navigate('calendar'), pressed: !searchOpen && view === 'calendar' },
-    { label: 'Upcoming', icon: 'upcoming', onClick: () => navigate('upcoming'), pressed: !searchOpen && view === 'upcoming' },
-    ...(notesList && !searchOpen
-      ? [{ label: notesOpen ? 'Hide notes' : 'Show notes', icon: 'notes-panel' as const, onClick: toggleNotes, pressed: notesOpen }]
-      : []),
-    { label: 'Search', icon: 'search', onClick: () => setSearchOpen(true), pressed: searchOpen, shortcut: '⌘F' },
   ]
+
+  // a list's notes are looked after from the window's top-right corner
+  const showListActions = Boolean(notesList) && !searchOpen
 
   // ─── Content ─────────────────────────────────────────────
 
@@ -360,7 +424,9 @@ export default function Workspace({ user }: { user: User }) {
           key={note.id}
           listName={homeOf(note).name}
           note={note}
+          today={today}
           onBack={() => navigate(homeOf(note).view)}
+          onNewNote={() => newNote(homeOf(note).list)}
           onDelete={() => {
             db.deleteNote(uid, note.id)
             navigate(homeOf(note).view)
@@ -474,7 +540,10 @@ export default function Workspace({ user }: { user: User }) {
                 setSelectedDate(date)
                 setTaskEdit({ defaults: { when: toKey(date), time }, anchor, key: Date.now() })
               }}
+              notes={library.notes}
+              onMenu={(task, anchor) => taskMenu(task, anchor)}
               onOpen={(task, anchor) => openTask(task, undefined, anchor)}
+              onOpenNote={openNote}
               onSelect={setSelectedDate}
               selected={selectedDate}
               tasks={tasks}
@@ -500,10 +569,17 @@ export default function Workspace({ user }: { user: User }) {
       }
 
       case 'upcoming': {
-        const sections: TaskSection[] = selectUpcoming(tasks, today).map((section) => {
+        const upcoming = selectUpcoming(tasks, today, noteDates(library.notes, todayKey))
+        const upcomingNotes = notesInUpcoming(library.notes, upcoming, todayKey)
+        const extra = (id: string, showDate: boolean) => {
+          const notes = upcomingNotes.get(id)
+          return notes && <DatedNotes notes={notes} onOpen={openNote} showDate={showDate} today={today} />
+        }
+        const sections: TaskSection[] = upcoming.map((section) => {
           if (section.kind === 'day') {
             return {
               id: section.id,
+              extra: extra(section.id, false),
               variant: 'day' as const,
               badge: <span className="day-number-big">{section.date.getDate()}</span>,
               title: section.id === toKey(addDays(today, 1)) ? 'Tomorrow' : weekdayName.format(section.date),
@@ -512,6 +588,7 @@ export default function Workspace({ user }: { user: User }) {
           }
           return {
             id: section.id,
+            extra: extra(section.id, true),
             variant: 'period' as const,
             title: section.kind === 'month' ? monthName.format(section.date) : String(section.year),
             tasks: section.tasks,
@@ -633,10 +710,11 @@ export default function Workspace({ user }: { user: User }) {
 
       default: {
         const sections = single(selectToday(tasks, todayKey))
+        const todayNotes = notesByDate(library.notes).get(todayKey)
         return (
           <TaskListView
             {...rowHandlers}
-            emptyText="Nothing for today."
+            emptyText={todayNotes ? undefined : 'Nothing for today.'}
             getMeta={todayMeta}
             showTodayStar={false}
             icon={<BuiltInIcon list="today" size={38} />}
@@ -645,7 +723,9 @@ export default function Workspace({ user }: { user: User }) {
             sections={sections}
             subtitle={formatLong(today)}
             title="Today"
-          />
+          >
+            {todayNotes && <DatedNotes notes={todayNotes} onOpen={openNote} today={today} />}
+          </TaskListView>
         )
       }
     }
@@ -655,7 +735,11 @@ export default function Workspace({ user }: { user: User }) {
     <ListsContext.Provider value={library}>
       <div
         className={`app-shell${sidebarOpen ? '' : ' is-sidebar-collapsed'}`}
-        style={{ ...notchStyle(toolbarActions.length), ...leftNotchStyle(!sidebarOpen) }}
+        style={{
+          ...notchStyle(toolbarActions.length),
+          ...leftNotchStyle(!sidebarOpen),
+          ...(showListActions ? actionsNotchStyle(2) : {}),
+        }}
       >
         <Sidebar
           account={user.email ?? undefined}
@@ -664,15 +748,17 @@ export default function Workspace({ user }: { user: User }) {
           onNewArea={newArea}
           onNewProject={() => newProject()}
           onReorder={(kind, id, order) => db.moveList(uid, kind, id, order)}
+          onSearch={() => setSearchOpen(true)}
           onSignOut={() => firebase && signOut(firebase.auth)}
           folded={!sidebarOpen}
           onToggle={toggleSidebar}
+          searching={searchOpen}
           progress={(projectId) => progressOf(tasks, projectId)}
           view={searchOpen ? null : view}
         />
 
         {notesList && notesOpen && !searchOpen ? (
-          <NotesSplit notes={listNotes} onHide={toggleNotes} onOpen={(item) => navigate(`note:${item.id}`)}>
+          <NotesSplit notes={listNotes} onOpen={openNote}>
             {renderContent()}
           </NotesSplit>
         ) : (
@@ -680,6 +766,22 @@ export default function Workspace({ user }: { user: User }) {
         )}
 
         <Toolbar actions={toolbarActions} />
+
+        {showListActions && (
+          <div aria-label="Notes" className="top-actions" role="toolbar">
+            <button aria-label="New note" onClick={() => newNote(notesList!)} title="New note">
+              <Icon name="note-plus" size={19} />
+            </button>
+            <button
+              aria-label={notesOpen ? 'Hide notes' : 'Show notes'}
+              aria-pressed={notesOpen}
+              onClick={toggleNotes}
+              title={notesOpen ? 'Hide notes' : 'Show notes'}
+            >
+              <Icon name="notes-panel" size={19} />
+            </button>
+          </div>
+        )}
 
 
         {editing && (

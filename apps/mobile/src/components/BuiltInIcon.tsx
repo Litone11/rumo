@@ -2,14 +2,13 @@ import type { ReactNode } from 'react'
 import Svg, { Path } from 'react-native-svg'
 
 /** The fixed lists, with the same Things-style solid glyphs and colours as on the Mac */
-export type BuiltIn = 'inbox' | 'today' | 'calendar' | 'upcoming' | 'anytime' | 'someday' | 'logbook' | 'trash'
+export type BuiltIn = 'inbox' | 'today' | 'calendar' | 'anytime' | 'someday' | 'logbook' | 'trash'
 
 export const BUILT_IN_COLORS: Record<BuiltIn, string> = {
   inbox: '#3d8bfd',
   today: '#f7c544',
-  // not a Things list; violet keeps it apart from Upcoming's red, as on the Mac
+  // not a Things list, so a colour of its own, as on the Mac
   calendar: '#9d84f5',
-  upcoming: '#f0555a',
   anytime: '#3fb7a9',
   someday: '#c9ad7f',
   logbook: '#43b864',
@@ -32,14 +31,6 @@ const glyphs: Record<BuiltIn, ReactNode> = {
     <Path
       clipRule="evenodd"
       d="M7 2.5c.55 0 1 .45 1 1V4h8v-.5a1 1 0 1 1 2 0V4h1a2.5 2.5 0 0 1 2.5 2.5v12A2.5 2.5 0 0 1 19 21H5a2.5 2.5 0 0 1-2.5-2.5v-12A2.5 2.5 0 0 1 5 4h1v-.5c0-.55.45-1 1-1ZM4.5 9.5v9c0 .28.22.5.5.5h14a.5.5 0 0 0 .5-.5v-9Zm2 2h3v3h-3Zm4.5 0h3v3h-3Zm4.5 0h3v3h-3Z"
-      fillRule="evenodd"
-    />
-  ),
-  // a calendar page with the days ahead
-  upcoming: (
-    <Path
-      clipRule="evenodd"
-      d="M5 4h14a2.5 2.5 0 0 1 2.5 2.5v12A2.5 2.5 0 0 1 19 21H5a2.5 2.5 0 0 1-2.5-2.5v-12A2.5 2.5 0 0 1 5 4Zm-.5 5.5v9c0 .28.22.5.5.5h14a.5.5 0 0 0 .5-.5v-9ZM7 12h2v2H7Zm4 0h2v2h-2Zm4 0h2v2h-2Zm-8 3.5h2v2H7Zm4 0h2v2h-2Z"
       fillRule="evenodd"
     />
   ),

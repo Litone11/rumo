@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell, ShareMenu } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, shell, ShareMenu, type MenuItemConstructorOptions } from 'electron'
 import { writeFile } from 'fs/promises'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -56,6 +56,30 @@ ipcMain.handle('note:export', async (_event, title: string, markdown: string) =>
   if (filePath) await writeFile(filePath, markdown, 'utf8')
 })
 
+// ─── Native menus ──────────────────────────────────────────
+
+type NativeMenuItem = { id: string; label: string } | { separator: true }
+
+/** A native menu at the pointer: answers with the id of what was chosen, or null if nothing was */
+ipcMain.handle(
+  'menu:show',
+  (_event, items: NativeMenuItem[]) =>
+    new Promise<string | null>((resolve) => {
+      if (!mainWindow) return resolve(null)
+      const menu = Menu.buildFromTemplate(
+        items.map((item) => ('separator' in item ? { type: 'separator' as const } : { label: item.label, click: () => resolve(item.id) })),
+      )
+      // it can close just before the click arrives, so nothing chosen only counts a moment later
+      menu.popup({ window: mainWindow, callback: () => setTimeout(() => resolve(null), 100) })
+    }),
+)
+
+/** The macOS share sheet (AirDrop, Mail, Messages…) with some text */
+ipcMain.handle('text:share', (_event, text: string) => {
+  if (process.platform !== 'darwin' || !mainWindow) return
+  new ShareMenu({ texts: [text] }).popup({ window: mainWindow })
+})
+
 function createWindow() {
   // The UI is dark-only; keep the vibrancy material dark even in light mode
   nativeTheme.themeSource = 'dark'
@@ -85,6 +109,27 @@ function createWindow() {
   }
 
   // Open links in external browser
+  // Electron has no menu of its own on text: right-clicking a field or a selection gets the usual one.
+  // Rows with their own menu cancel the event, so this never comes up for them
+  mainWindow.webContents.on('context-menu', (_event, { isEditable, selectionText, editFlags, dictionarySuggestions, misspelledWord }) => {
+    if (!isEditable && !selectionText) return
+    const contents = mainWindow?.webContents
+    const suggestions: MenuItemConstructorOptions[] = isEditable && misspelledWord
+      ? [
+          ...dictionarySuggestions.map((word) => ({ label: word, click: () => contents?.replaceMisspelling(word) })),
+          ...(dictionarySuggestions.length ? [{ type: 'separator' as const }] : []),
+        ]
+      : []
+    Menu.buildFromTemplate([
+      ...suggestions,
+      ...(isEditable ? [{ role: 'cut' as const, label: 'Cortar', enabled: editFlags.canCut }] : []),
+      { role: 'copy', label: 'Copiar', enabled: editFlags.canCopy },
+      ...(isEditable ? [{ role: 'paste' as const, label: 'Colar', enabled: editFlags.canPaste }] : []),
+      { type: 'separator' },
+      { role: 'selectAll', label: 'Selecionar Tudo', enabled: editFlags.canSelectAll },
+    ]).popup({ window: mainWindow ?? undefined })
+  })
+
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url)
     return { action: 'deny' }

@@ -161,4 +161,7 @@ export const notesOf = (
   })
 
 /** The first line of the body, for a note that has no title yet */
+/** What a note is called where only one line fits: its title, else its first line of text */
+export const noteName = (note: Pick<Note, 'title' | 'body'>) => note.title.trim() || notePreview(note.body) || 'Untitled'
+
 export const notePreview = (body: string) => parseBlocks(body).find((item) => item.text.trim())?.text.trim() ?? ''

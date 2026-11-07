@@ -19,7 +19,7 @@ export const INBOX_COLOR = '#8f98a5'
 export const byOrder = <T extends { order: number }>(a: T, b: T) => a.order - b.order
 
 /** Which calendar a dated task shows on: its project, or the Inbox */
-export const calendarOf = (task: Task) => task.projectId ?? INBOX_CALENDAR
+export const calendarOf = (item: Pick<Task, 'projectId'>) => item.projectId ?? INBOX_CALENDAR
 
 export type Lists = {
   areas: Area[]
@@ -30,7 +30,7 @@ export type Lists = {
   headingsOf: (projectId: string) => Heading[]
   projectById: Map<string, Project>
   areaById: Map<string, Area>
-  colorOf: (task: Task) => string
+  colorOf: (item: Pick<Task, 'projectId' | 'areaId'>) => string
 }
 
 /** An area's colour; areas from before colours existed get a steady one from their id */
@@ -55,7 +55,7 @@ export const buildLists = (areas: Area[], projects: Project[], headings: Heading
     projectById,
     areaById,
     // a task takes its project's colour, else its area's
-    colorOf: (task) => {
+    colorOf: (task: Pick<Task, 'projectId' | 'areaId'>) => {
       if (task.projectId) return projectById.get(task.projectId)?.color ?? INBOX_COLOR
       const area = task.areaId ? areaById.get(task.areaId) : undefined
       return area ? areaColor(area) : INBOX_COLOR
@@ -66,17 +66,3 @@ export const buildLists = (areas: Area[], projects: Project[], headings: Heading
 /** The next colour no list uses yet, cycling once all are taken */
 export const nextColor = (used: (string | undefined)[]) =>
   PROJECT_COLORS.find((color) => !used.includes(color)) ?? PROJECT_COLORS[used.length % PROJECT_COLORS.length]
-
-/** A handful of emoji to pick from; any other can be typed */
-export const EMOJI_CHOICES = [
-  '💼', '🏠', '❤️', '🧘', '📚', '🎓', '💡', '🚀',
-  '🎨', '🎵', '📷', '✈️', '🌱', '🏃', '🍳', '🛒',
-  '💰', '📈', '🧾', '🛠️', '💻', '📱', '🎮', '⚽',
-  '🐶', '👶', '🎁', '🗓️', '✍️', '🧠', '☕', '🌍',
-]
-
-/** Keeps only the first emoji of whatever was typed or pasted */
-export const firstEmoji = (text: string) => {
-  const [first] = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text.trim())
-  return first && /\p{Extended_Pictographic}/u.test(first.segment) ? first.segment : undefined
-}

@@ -11,7 +11,7 @@ import { colors } from '../../theme'
 export default function NoteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const user = useSession()
-  const { library } = useShared()
+  const { library, today } = useShared()
   const note = library.notes.find((item) => item.id === id)
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'))
@@ -37,6 +37,7 @@ export default function NoteScreen() {
       key={note.id}
       listName={project?.title ?? area?.title ?? 'Inbox'}
       note={note}
+      today={today}
       onBack={back}
       onDelete={() => {
         leaving.current = true

@@ -32,9 +32,10 @@ export function ListPager({ view, fresh = false }: { view: ListView; fresh?: boo
   const { library, today } = useShared()
   const { width } = useWindowDimensions()
   const pager = useRef<ComponentRef<typeof ScrollView>>(null)
-  const [newTaskRequest, setNewTaskRequest] = useState(0)
   // a horizontal scroll view doesn't stretch its pages down, so each gets its height
   const [height, setHeight] = useState<number>()
+  // dragging the + or a to-do mustn't swipe over to the notes
+  const [dragging, setDragging] = useState(false)
 
   useEffect(() => rememberList(view), [view])
 
@@ -55,10 +56,11 @@ export function ListPager({ view, fresh = false }: { view: ListView; fresh?: boo
     <ListPage
       fresh={fresh}
       library={library}
-      newTaskRequest={newTaskRequest}
-      notes={notes ? { onShow: () => showPage(1), onNew: newNote } : undefined}
+      notes={notes ? { onShow: () => showPage(1) } : undefined}
+      onDragging={notes ? setDragging : undefined}
       onBack={onBack}
       onNavigate={openList}
+      onOpenNote={(note) => openNote(note.id)}
       today={today}
       uid={user.uid}
       view={view}
@@ -75,12 +77,15 @@ export function ListPager({ view, fresh = false }: { view: ListView; fresh?: boo
       onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
       pagingEnabled
       ref={pager}
+      scrollEnabled={!dragging}
       showsHorizontalScrollIndicator={false}
       style={styles.pager}
     >
       <View style={{ width, height }}>{tasks}</View>
       <View style={{ width, height }}>
         <NotesPage
+          current={view}
+          library={library}
           listTitle={notes.title}
           notes={notesOf(library.notes, notes.list, {
             project: (id) => library.projectById.has(id),
@@ -89,10 +94,6 @@ export function ListPager({ view, fresh = false }: { view: ListView; fresh?: boo
           onBack={onBack}
           onNavigate={openList}
           onNewNote={newNote}
-          onNewTask={() => {
-            showPage(0)
-            setNewTaskRequest((count) => count + 1)
-          }}
           onOpen={(note) => openNote(note.id)}
           onShowTasks={() => showPage(0)}
         />

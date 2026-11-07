@@ -180,8 +180,8 @@ textarea::placeholder {
   mask-composite: exclude;
 }
 
-/* an open note's actions, in the notch cut into the hero's top-right */
-.note-actions {
+/* a list's notes buttons, or an open note's actions, in the notch cut into the top-right */
+.top-actions {
   position: fixed;
   z-index: 50;
   top: 6px;
@@ -190,7 +190,7 @@ textarea::placeholder {
   gap: 2px;
 }
 
-.note-actions button {
+.top-actions button {
   display: grid;
   width: 36px;
   height: 28px;
@@ -200,12 +200,16 @@ textarea::placeholder {
   transition: color 120ms, background 120ms;
 }
 
-.note-actions button:hover {
+.top-actions button:hover {
   color: var(--text-strong);
   background: var(--hover);
 }
 
-.note-actions .is-danger:hover {
+.top-actions button[aria-pressed='true'] {
+  color: var(--text-strong);
+}
+
+.top-actions .is-danger:hover {
   color: var(--danger);
 }
 
@@ -339,21 +343,31 @@ textarea,
   height: 32px;
 }
 
-.sidebar-toggle {
+.sidebar-toggle,
+.sidebar-search {
   flex: 0 0 auto;
 }
 
+.sidebar-search[aria-pressed='true'] {
+  color: var(--text-strong);
+}
+
 /* with the sidebar hidden, beside the traffic lights in the notch cut for them */
-.sidebar-toggle.is-floating {
+.sidebar-toggle.is-floating,
+.sidebar-search.is-floating {
   position: fixed;
   z-index: 50;
   top: 8px;
   left: 80px;
 }
 
+.sidebar-search.is-floating {
+  left: 114px;
+}
+
 /* the calendar's month title, in that corner, moves clear of the notch */
 .is-sidebar-collapsed .calendar-overlay {
-  padding-left: 180px;
+  padding-left: 214px;
 }
 
 /* Windows has no native window buttons: traffic lights like the Mac's, in the
@@ -704,10 +718,12 @@ textarea,
   margin: 0 -12px 0 -2px;
   padding: 6px 12px 0 2px;
   border-radius: var(--radius);
+  cursor: pointer;
   transition: background 120ms, opacity 180ms;
 }
 
-.task-row:hover {
+.task-row:hover,
+.task-row.is-menu {
   background: var(--hover-soft);
 }
 
@@ -756,7 +772,6 @@ textarea,
   line-height: 20px;
   overflow-wrap: anywhere;
   text-align: left;
-  cursor: default;
 }
 
 .task-meta {
@@ -779,23 +794,36 @@ textarea,
   color: var(--text-strong);
 }
 
-/* drag to reorder: a line shows where the task will land */
-.task-row[draggable='true'] {
-  cursor: grab;
+/* drag to reorder: the row's own place closes up, and the others slide apart to open the place it'll land */
+.task-row.is-carried {
+  height: 0;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
 }
 
-.task-row.drop-before,
-.task-row.drop-after,
+.list-view.is-sliding .task-row {
+  transition: padding-top 170ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.list-view.is-sliding .drop-gap {
+  transition: height 170ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list-view.is-sliding .task-row,
+  .list-view.is-sliding .drop-gap {
+    transition: none;
+  }
+}
+
 .nav-item.drop-before,
 .nav-item.drop-after {
   position: relative;
 }
 
-.task-row.drop-before::before,
-.task-row.drop-after::after,
 .nav-item.drop-before::before,
-.nav-item.drop-after::after,
-.drop-line {
+.nav-item.drop-after::after {
   position: absolute;
   right: 12px;
   left: 46px;
@@ -806,12 +834,10 @@ textarea,
   pointer-events: none;
 }
 
-.task-row.drop-before::before,
 .nav-item.drop-before::before {
   top: -1px;
 }
 
-.task-row.drop-after::after,
 .nav-item.drop-after::after {
   bottom: -1px;
 }
@@ -820,14 +846,6 @@ textarea,
 .nav-item.drop-after::after {
   right: 8px;
   left: 8px;
-}
-
-.drop-line {
-  position: relative;
-  right: auto;
-  left: 46px;
-  width: calc(100% - 58px);
-  margin: 10px 0;
 }
 
 /* section titles: Upcoming's days, Anytime's lists, a project's headings */
@@ -940,6 +958,57 @@ textarea,
 
 .task-row.is-done .task-check > span {
   background: var(--area);
+}
+
+.task-row.is-ticked .task-check > span {
+  animation: check-pop 280ms cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+
+@keyframes check-pop {
+  from {
+    transform: scale(0.7);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-row.is-ticked .task-check > span {
+    animation: none;
+  }
+}
+
+/* at the end of a list: what's already finished in it, on request */
+.completed-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 24px;
+}
+
+.completed-toggle {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 6px;
+  color: var(--muted);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.completed-toggle:hover {
+  color: var(--text-strong);
+  background: var(--wash);
+}
+
+.completed-toggle svg {
+  transition: transform 140ms;
+}
+
+.completed-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
 }
 
 .task-row.is-done .task-title {
@@ -1688,8 +1757,84 @@ button.day-event:hover {
   left: 0;
   /* as wide as its grid: it sits in the 52px tile's box, which would squash it */
   width: max-content;
+  overflow: hidden;
   gap: 8px;
   padding: 8px;
+}
+
+.emoji-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.emoji-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  background: var(--wash);
+  border-radius: 9px;
+  font-size: 13px;
+  user-select: text;
+}
+
+.emoji-tone {
+  display: grid;
+  flex: 0 0 32px;
+  height: 32px;
+  background: var(--wash);
+  border-radius: 9px;
+  font-size: 16px;
+  place-items: center;
+}
+
+.emoji-tabs {
+  display: flex;
+  gap: 2px;
+}
+
+.emoji-tab {
+  display: grid;
+  flex: 1;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 15px;
+  place-items: center;
+}
+
+.emoji-tab:hover,
+.emoji-tone:hover {
+  background: rgba(var(--ink), 0.08);
+}
+
+.emoji-tab[aria-selected='true'],
+.emoji-tab[aria-checked='true'],
+.emoji-tone[aria-expanded='true'] {
+  background: rgba(var(--ink), 0.14);
+}
+
+/* a list of its own to scroll, under the search and the tabs */
+.emoji-scroll {
+  position: relative;
+  /* the same height whatever it shows, so a search doesn't resize the picker */
+  flex: 0 1 288px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.emoji-section {
+  /* off screen they're only their measured size: there are nearly two thousand */
+  content-visibility: auto;
+}
+
+.emoji-heading {
+  height: 26px;
+  padding: 6px 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .emoji-grid {
@@ -1715,22 +1860,18 @@ button.day-event:hover {
   background: rgba(var(--ink), 0.14);
 }
 
-.emoji-footer {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(var(--ink), 0.06);
+.emoji-empty {
+  padding: 28px 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
 }
 
-.emoji-input {
-  flex: 1;
-  height: 32px;
-  padding: 0 10px;
-  background: var(--wash);
-  border-radius: 9px;
-  font-size: 13px;
-  user-select: text;
+.emoji-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px solid rgba(var(--ink), 0.06);
 }
 
 
@@ -1978,15 +2119,18 @@ button.day-event:hover {
   mask-composite: exclude;
 }
 
+/* above the notes, it reaches the top-right corner too, so that notch stays */
 .notes-split.is-narrow > .content {
-  border-radius: var(--hero-radius-top-left, 14px) 14px 14px 14px;
+  border-radius: var(--hero-radius-top-left, 14px) var(--hero-radius-top-right, 14px) 14px 14px;
   -webkit-mask:
     linear-gradient(#000 0 0),
-    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat;
+    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat,
+    var(--top-notch, none) right top / var(--top-notch-width, 0px) var(--top-notch-height, 0px) no-repeat;
   -webkit-mask-composite: xor;
   mask:
     linear-gradient(#000 0 0),
-    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat;
+    var(--left-notch, none) left top / var(--left-notch-width, 0px) var(--left-notch-height, 0px) no-repeat,
+    var(--top-notch, none) right top / var(--top-notch-width, 0px) var(--top-notch-height, 0px) no-repeat;
   mask-composite: exclude;
 }
 
@@ -2039,6 +2183,21 @@ button.day-event:hover {
   mask:
     linear-gradient(#000 0 0),
     var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat;
+  mask-composite: exclude;
+}
+
+/* beside the tasks, the panel reaches the top-right corner, so it holds that notch */
+.is-wide > .notes-panel {
+  border-top-right-radius: var(--hero-radius-top-right, 14px);
+  -webkit-mask:
+    linear-gradient(#000 0 0),
+    var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat,
+    var(--top-notch, none) right top / var(--top-notch-width, 0px) var(--top-notch-height, 0px) no-repeat;
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0),
+    var(--notch) right bottom / var(--notch-width) var(--notch-height) no-repeat,
+    var(--top-notch, none) right top / var(--top-notch-width, 0px) var(--top-notch-height, 0px) no-repeat;
   mask-composite: exclude;
 }
 
@@ -2217,6 +2376,80 @@ button.day-event:hover {
 
 .note-view .list-inner {
   gap: 20px;
+}
+
+.note-date {
+  position: relative;
+  align-self: flex-start;
+  margin-top: -12px;
+}
+
+.note-date > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  color: var(--muted);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.note-date > button:hover,
+.note-date > button[aria-expanded='true'] {
+  color: var(--text-strong);
+  background: var(--wash);
+}
+
+.note-date > button.is-set {
+  color: var(--text-2);
+}
+
+.note-date .popover {
+  right: auto;
+  left: 0;
+}
+
+/* a day's notes, in line with its to-dos */
+.dated-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 14px);
+  margin: 0 -12px 0 -2px;
+  padding: 16px 12px 14px 14px;
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+.dated-note:hover {
+  background: var(--hover-soft);
+}
+
+.dated-note > svg {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.dated-note > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dated-note > small {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.day-event.is-note svg {
+  flex: 0 0 auto;
+  color: var(--area);
 }
 
 /* the title edits in place, set like every page's h1 */
@@ -2705,6 +2938,10 @@ button.editor-chip {
 /* when space is short the popover scrolls; its rows keep their height */
 .popover > * {
   flex-shrink: 0;
+}
+
+.popover > .emoji-scroll {
+  flex-shrink: 1;
 }
 
 /* opens above its anchor when there's more room there (see usePlacement) */

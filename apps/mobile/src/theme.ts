@@ -3,6 +3,8 @@ export const colors = {
   background: '#1d2028',
   /** cards and modals over the list */
   raised: '#2a2e37',
+  /** the Calendar's panel, up to the top of the screen */
+  panel: '#262a32',
   /** the round buttons at the top, and other frosted controls */
   glass: 'rgba(58, 63, 74, 0.72)',
   glassEdge: 'rgba(214, 224, 240, 0.08)',

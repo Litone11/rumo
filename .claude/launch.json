@@ -46,6 +46,25 @@
       "env": {
         "BROWSER": "none"
       }
+    },
+    {
+      "name": "mobile-web-emulators",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--web",
+        "--port",
+        "8090"
+      ],
+      "cwd": "apps/mobile",
+      "port": 8090,
+      "env": {
+        "CI": "1",
+        "EXPO_PUBLIC_FIREBASE_EMULATORS": "true",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "demo-rumo",
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "emulator"
+      }
     }
   ]
 }
