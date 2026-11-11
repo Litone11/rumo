@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- A very simple sailboat: two sails over a hull -->
+  <path d="M548 210 L548 630 L770 630 Z" fill="#ffffff" stroke="#ffffff" stroke-width="28" stroke-linejoin="round"/>
+  <path d="M496 290 L496 630 L330 630 Z" fill="#ffffff" stroke="#ffffff" stroke-width="28" stroke-linejoin="round"/>
+  <path d="M250 690 L774 690 L694 806 L330 806 Z" fill="#3d8bfd" stroke="#3d8bfd" stroke-width="28" stroke-linejoin="round"/>
+</svg>
