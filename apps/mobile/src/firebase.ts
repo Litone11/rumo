@@ -6,16 +6,17 @@ import { connectAuthEmulator, type Auth, type Persistence } from 'firebase/auth'
 import { connectFirestoreEmulator, initializeFirestore } from 'firebase/firestore'
 import { Platform } from 'react-native'
 
-const env = process.env
-const useEmulators = env.EXPO_PUBLIC_FIREBASE_EMULATORS === 'true'
+// Written out in full each time: a release build only fills in process.env.EXPO_PUBLIC_*
+// as it's spelled here, so an alias or destructuring comes out empty (debug hides this)
+const useEmulators = process.env.EXPO_PUBLIC_FIREBASE_EMULATORS === 'true'
 // on a phone, the emulators run on the Mac: set its address on the network here
-const emulatorHost = env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST ?? '127.0.0.1'
+const emulatorHost = process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST ?? '127.0.0.1'
 
 const config = {
-  apiKey: env.EXPO_PUBLIC_FIREBASE_API_KEY ?? (useEmulators ? 'emulator' : undefined),
-  authDomain: env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: env.EXPO_PUBLIC_FIREBASE_PROJECT_ID ?? (useEmulators ? 'demo-rumo' : undefined),
-  appId: env.EXPO_PUBLIC_FIREBASE_APP_ID,
+  apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY ?? (useEmulators ? 'emulator' : undefined),
+  authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID ?? (useEmulators ? 'demo-rumo' : undefined),
+  appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 }
 
 export const isFirebaseConfigured = Boolean(config.apiKey && config.projectId)
