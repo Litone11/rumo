@@ -2,8 +2,8 @@
   "name": "@rumo/desktop",
   "productName": "Rumo",
   "version": "1.0.0",
-  "description": "Things 3 styled to-do app with calendar for macOS",
-  "author": "litone",
+  "description": "To-do app with a calendar for macOS",
+  "author": "Luís Martins",
   "main": "dist-electron/main.js",
   "type": "module",
   "scripts": {
@@ -37,7 +37,7 @@
   "build": {
     "appId": "com.litone.rumo",
     "productName": "Rumo",
-    "copyright": "© 2026 litone",
+    "copyright": "© 2026 Luís Martins",
     "electronVersion": "34.5.8",
     "directories": {
       "buildResources": "build",
@@ -93,5 +93,6 @@
       ]
     },
     "afterPack": "build/after-pack.cjs"
-  }
+  },
+  "license": "MIT"
 }

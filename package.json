@@ -1,7 +1,7 @@
 {
   "name": "rumo",
   "private": true,
-  "description": "Rumo: a Things-style to-do app with a calendar, for Mac and iPhone",
+  "description": "Rumo: a to-do app with a calendar, for Mac and iPhone",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -22,5 +22,10 @@
   },
   "overrides": {
     "react-native-gesture-handler": "3.3.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Litone11/rumo.git"
   }
 }

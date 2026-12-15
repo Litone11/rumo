@@ -9,3 +9,10 @@ firestore-debug.log
 
 # packaged desktop builds (electron-builder)
 release
+
+# macOS
+.DS_Store
+
+# local env files (keep the .env.example templates)
+.env
+.env*.local

@@ -10,5 +10,6 @@
   "peerDependencies": {
     "firebase": "*",
     "react": "*"
-  }
+  },
+  "license": "MIT"
 }
